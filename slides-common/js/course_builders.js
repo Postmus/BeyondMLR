@@ -1,5 +1,33 @@
 const { getSlots, addBase, addSlideTitle, addBulletBox, addNoteBox, addTextBox, addAssetFrame, addFooter } = require('./pptx_layout_primitives');
-const { COLORS, RADII, STROKES, TYPOGRAPHY, SPACING } = require('./blr_theme');
+const { COLORS, LAYOUT, RADII, STROKES, TYPOGRAPHY, SPACING } = require('./blr_theme');
+const { addTeachingTable } = require('./teaching_table');
+
+// Week 3 model layout: observation equation, two sources of variation, interpretation.
+function addModelEquationSlide(pptx, { title, equation, notation, sources, bullets, resultsTable }) {
+  const slide = pptx.addSlide();
+  addBase(slide);
+  addSlideTitle(slide, title);
+  const { body, left, right } = LAYOUT;
+  const centered = { ...TYPOGRAPHY.body, color: COLORS.text, margin: 0, align: 'center', valign: 'mid' };
+  addAssetFrame(slide, { box: { ...body, h: .53 }, assetPath: equation, framed: false });
+  slide.addText(notation, { ...centered, x: body.x, y: 1.72, w: body.w, h: .40 });
+  sources.forEach(({ label, distribution, description, height }, i) => {
+    const { x, w } = [left, right][i];
+    slide.addText(label, { ...centered, ...TYPOGRAPHY.panelTitle, color: COLORS.primary, x, y: 2.39, w, h: .34 });
+    addAssetFrame(slide, { box: { x, y: 3.29 - height / 2, w, h: height },
+      assetPath: distribution, framed: false });
+    slide.addText(description, { ...centered, fontSize: 17, x, y: 3.87, w, h: .45 });
+  });
+  const y = 4.54;
+  const bottom = body.y + body.h;
+  const tableSpace = resultsTable ? resultsTable.h + SPACING.smallGap : 0;
+  addBulletBox(slide, { box: { x: body.x, y, w: body.w, h: bottom - y - tableSpace },
+    bullets, fontSize: 20, minFontSize: 20, paraSpaceAfter: 7, valign: 'mid' });
+  if (resultsTable) addTeachingTable(slide, { ...resultsTable, box: {
+    x: body.x, y: bottom - resultsTable.h, w: body.w, h: resultsTable.h } });
+  addFooter(slide);
+  return slide;
+}
 
 // Study layout used whenever a scientific question and design need a shared visual hierarchy.
 function addStudyOverviewSlide(pptx, { title, studyTitle, bullets, groupsTitle, groups, question, assetPath, questionHeight = 1.15 }) {
@@ -8,10 +36,16 @@ function addStudyOverviewSlide(pptx, { title, studyTitle, bullets, groupsTitle, 
   addBase(slide);
   addSlideTitle(slide, title);
   addBulletBox(slide, { box: slots.text, title: studyTitle, bullets, fontSize: 19, minFontSize: 17 });
-  const multipleQuestions = Array.isArray(question);
-  addNoteBox(slide, { box: slots.note, title: multipleQuestions ? 'RESEARCH QUESTIONS' : 'RESEARCH QUESTION',
-    text: multipleQuestions ? question.map((q, i) => `${i + 1}. ${q}`).join('\n\n') : question,
-    fontSize: 17, minFontSize: 16 });
+  if (Array.isArray(question)) {
+    addBulletBox(slide, {
+      box: slots.note, title: 'RESEARCH QUESTIONS',
+      bullets: question.map((text, index) => ({ text, bullet: { type: 'number', numberStartAt: index + 1 } })),
+      fontSize: 19, minFontSize: 17, paraSpaceAfter: 12,
+      fill: COLORS.surfaceMuted, line: STROKES.primary,
+    });
+  } else {
+    addNoteBox(slide, { box: slots.note, title: 'RESEARCH QUESTION', text: question, fontSize: 17, minFontSize: 16 });
+  }
   if (assetPath) addAssetFrame(slide, { box: slots.visual, assetPath, fit: 'cover' });
   else addTextBox(slide, { box: slots.visual, title: groupsTitle, text: groups, fontSize: 20, minFontSize: 18 });
   addFooter(slide);
@@ -162,4 +196,4 @@ function addStructuredSummarySlide(pptx, { title, sections, takeaway }) {
   return slide;
 }
 
-module.exports = { addStudyOverviewSlide, addConditionalModelSlide, addAssumptionsDiagnosticsSlide, addDiagnosticsInterpretationSlide, addAssumptionFocusSlide, addStructuredSummarySlide };
+module.exports = { addModelEquationSlide, addStudyOverviewSlide, addConditionalModelSlide, addAssumptionsDiagnosticsSlide, addDiagnosticsInterpretationSlide, addAssumptionFocusSlide, addStructuredSummarySlide };

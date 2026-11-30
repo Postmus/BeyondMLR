@@ -108,6 +108,7 @@ for (kind in c("linear", "quadratic")) {
     age_axis + coord_cartesian(ylim = c(-9, 6)) +
     labs(x = "Age (weeks)", y = "Conditional residual (cm)")
   save_plot(paste0("residual_", kind), residual_plot, 6, 3.75)
+  if (kind == "linear") save_plot("residual_linear_wide", residual_plot, 10.35, 5)
 }
 grid$linear <- predict(ri, newdata = grid, re.form = NA)
 two_boys <- subset(sampled, id %in% c("1", "509"))
@@ -132,6 +133,26 @@ plot_two_boys <- function(model) {
 save_plot("intercept", plot_two_boys(ri), 6, 4)
 save_plot("selected_trajectories", plot_two_boys(quad_slope), 6, 4)
 grid$quadratic <- predict(quad_ri, newdata = grid, re.form = NA)
+# Mark height and growth rate at 26 weeks on identical population mean curves.
+curve_panel <- ggplot(grid, aes(age, quadratic)) +
+  geom_line(colour = color_primary, linewidth = 1.2) +
+  scale_x_continuous(breaks = c(8, 16, 26, 36, 44, 52)) +
+  scale_y_continuous(breaks = c(55, 65, 75)) +
+  coord_cartesian(xlim = c(6, 52), ylim = c(55, 79), expand = FALSE) +
+  labs(x = "Age (weeks)", y = "Height (cm)") +
+  theme(text = element_text(size = 17))
+height26 <- predict(quad_ri, newdata = data.frame(t = 0), re.form = NA)
+height_panel <- curve_panel +
+  annotate("segment", x = 6, xend = 26, y = height26, yend = height26,
+           colour = color_muted, linetype = "dashed") +
+  annotate("point", x = 26, y = height26, size = 3, colour = color_accent)
+rate26 <- unname(fixef(quad_ri)["t"])
+rate_panel <- curve_panel +
+  annotate("segment", x = 12, xend = 40, y = height26 - 14 * rate26,
+           yend = height26 + 14 * rate26, colour = color_accent, linewidth = 1.1) +
+  annotate("point", x = 26, y = height26, colour = color_accent, size = 3)
+save_plot("mean_curve_height", height_panel, 5.4, 3.4)
+save_plot("mean_curve_rate", rate_panel, 5.4, 3.4)
 curves <- ggplot(grid, aes(age)) +
   geom_line(aes(y = linear, colour = "Linear"), linewidth = 1.2, linetype = 2) +
   geom_line(aes(y = quadratic, colour = "Quadratic"), linewidth = 1.4) +

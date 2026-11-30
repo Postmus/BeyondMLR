@@ -1,0 +1,17 @@
+{
+  "pupils": 5921,
+  "schools": 114,
+  "school_sd": 4.83524885,
+  "icc": 0.13658126,
+  "band": {
+    "mean": 9.7710806,
+    "sd": 2.30068723
+  },
+  "adjusted": {
+    "mean": 9.7725647,
+    "sd": 2.25280011
+  },
+  "eligibility": [35, 55],
+  "band_at_eligibility": [10.40827406, 9.1035216],
+  "interaction": -0.65237623
+}

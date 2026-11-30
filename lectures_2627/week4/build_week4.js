@@ -2,14 +2,15 @@ const path = require('node:path');
 const pptxgen = require('pptxgenjs');
 const { FONT_FAMILIES } = require('../../slides-common/js/blr_theme');
 const {
-  defineTemplateMasters, addBrandedTitleSlide, addBase, addSlideTitle, addFooter, addFigureSlide, addSectionSlide,
+  defineTemplateMasters, addBrandedTitleSlide, addFigureSlide, addSectionSlide,
 } = require('../../slides-common/js/pptx_layout_primitives');
-const { addStudyOverviewSlide } = require('../../slides-common/js/course_builders');
+const { addModelEquationSlide, addStudyOverviewSlide } = require('../../slides-common/js/course_builders');
 const { addConceptPanelsSlide } = require('../../slides-common/js/concept_panels');
 const { addTeachingTableSlide } = require('../../slides-common/js/teaching_table');
 const { writePresentation } = require('../../slides-common/js/write_presentation');
 const { warnIfSlideHasOverlaps, warnIfSlideElementsOutOfBounds } = require('../week1/pptxgenjs_helpers/layout');
 const r = require('./assets/growth_results.json');
+const recap = require('./assets/assignment3_results.json');
 
 const pptx = new pptxgen();
 pptx.layout = 'LAYOUT_WIDE';
@@ -38,21 +39,122 @@ function table(columns, rows, h, options = {}) {
     cellPaddingX: .07, cellPaddingY: .05, firstColumnBold: false, ...options } };
 }
 
+const modelAsset = name => asset('model_equations/' + name);
+const ageNotation = 'For boy i at visit j, tᵢⱼ is age in weeks minus 26.';
+const randomIntercept = { distribution: modelAsset('random_intercept'), height: .53,
+  description: 'Each participant has a random intercept.' };
+const randomInterceptSlope = { distribution: modelAsset('random_intercept_slope'), height: .86,
+  description: 'Random intercepts and slopes can be correlated.' };
+function modelSlide({ title, equation, notation = ageNotation, randomEffects = randomIntercept, adolescents = false, bullets, resultsTable }) {
+  const group = adolescents ? 'adolescents' : 'boys';
+  addModelEquationSlide(pptx, {
+    title, equation: modelAsset(equation), notation, bullets, resultsTable,
+    sources: [
+      { label: 'Between ' + group, ...randomEffects },
+      { label: adolescents ? 'Within an adolescent across visits' : 'Within a boy across visits',
+        distribution: modelAsset('visit_error'), height: .53,
+        description: 'Visit errors are independent of the random effects.' },
+    ],
+  });
+}
+
 addBrandedTitleSlide(pptx, {
   courseLabel: 'BEYOND MULTIPLE LINEAR REGRESSION · WEEK 4',
   mainTitle: 'Modeling change over time', subtitle: 'Infant growth and adolescent alcohol use',
   figurePath: asset('opening'), figureCaption: 'OBSERVED HEIGHTS OF THREE BOYS',
 });
 
-{
-  const slide = pptx.addSlide();
-  addBase(slide);
-  addSlideTitle(slide, 'Assignment 2 debrief');
-  addFooter(slide);
-}
+panels({
+  title: 'Assignment 3 · Exam scores in Inner London schools',
+  intro: `In 1987, the study recorded one exam score for each of ${recap.pupils.toLocaleString('en-GB')} pupils in ${recap.schools} schools.`,
+  panels: [
+    panel('SCORES IN THE SIX LARGEST SCHOOLS',
+      plot('assignment3_school_scores', 2.60),
+      text('Each dot is a pupil. Diamonds mark school means.', 17)),
+    panel('RQ1 · VARIATION BETWEEN SCHOOLS',
+      metric(`${fmt(recap.school_sd)} exam points`),
+      text('Estimated SD of the differences between school means and the population mean.', 20),
+      metric(`${fmt(100 * recap.icc, 1)}% of total variation`),
+      text('The ICC gives the share of pupil-score variance that lies between schools.', 20)),
+  ],
+  takeawayTitle: 'FROM THE SUBMISSIONS',
+  takeaway: 'All reports used the null random-intercept model to answer this question.',
+  takeawayHeight: .92,
+});
+
+const { band, adjusted } = recap;
+panels({
+  title: 'How much does the one-band score difference vary across schools?',
+  panels: [
+    panel('FITTED LINES FOR THE SAME SIX SCHOOLS',
+      plot('assignment3_school_slopes', 3.48)),
+    panel('RQ2 · THE WITHIN-SCHOOL DIFFERENCE',
+      metric(`${fmt(band.mean)} points per band`),
+      text('Average score difference between pupils one reasoning band apart in the same school.', 20),
+      metric(`${fmt(band.sd)} points per band`),
+      text(`School-to-school slope SD. Under the fitted Normal model, the middle 68% of slopes lie between ${fmt(band.mean - band.sd, 1)} and ${fmt(band.mean + band.sd, 1)} points per band.`, 20)),
+  ],
+  takeawayTitle: 'FROM THE SUBMISSIONS',
+  takeaway: 'All reports estimated the average slope. Most also quantified its spread across schools.',
+  takeawayHeight: 1.04,
+});
+
+panels({
+  title: 'The band gap before and after adjustment for school eligibility',
+  intro: 'Eligibility is the percentage of pupils at a school who qualify for free school meals.',
+  grid: {
+    title: 'Both models allow the intercept and reasoning slope to vary across schools.',
+    height: 2.06,
+    table: {
+      columns: [{ label: 'Fixed effects', weight: 1.55 }, col('Average gap (points per band)', 1.35),
+        col('Slope SD (points per band)', 1.25)],
+      rows: [
+        ['Verbal reasoning band', fmt(band.mean), fmt(band.sd)],
+        ['Verbal reasoning band + eligibility', fmt(adjusted.mean), fmt(adjusted.sd)],
+      ],
+      fontSize: 19, headerFontSize: 16, firstColumnBold: false,
+    },
+  },
+  panels: [
+    panel('What does adjustment do?',
+      text('It accounts for score differences linked to school eligibility. If the mix of reasoning bands also varies with eligibility, the estimated band gap can change.', 19)),
+    panel('Which approach should I take?',
+      text('Let the research question guide adjustment. Many papers report both estimates and explain which covariates they adjusted for and why.', 19)),
+  ],
+});
+
+panels({
+  title: 'Does the one-band difference depend on school eligibility?',
+  panels: [
+    panel('FITTED MEAN EXAM SCORES', plot('assignment3_eligibility', 3.28)),
+    panel('RQ3 · SCORE DIFFERENCE PER BAND',
+      text('The interaction lets the average one-band gap vary with school free-meal eligibility.', 20),
+      metric(`${fmt(recap.band_at_eligibility[0])} points`),
+      text(`Average gap at ${recap.eligibility[0]}% eligibility.`, 20),
+      metric(`${fmt(recap.band_at_eligibility[1])} points`),
+      text(`Average gap at ${recap.eligibility[1]}% eligibility.`, 20)),
+  ],
+  takeawayTitle: 'FROM THE SUBMISSIONS',
+  takeaway: 'All reports identified the smaller band gap at higher eligibility. Many made its size clear by reporting the gap in exam points at two eligibility levels.',
+  takeawayHeight: 1.28,
+});
+
+panels({
+  title: 'Assignment 3 · Reporting the analysis',
+  panels: [
+    panel('WHAT WENT WELL',
+      text('You chose models that matched the research questions, from differences in school means to differences in reasoning slopes.'),
+      text('Some reports went a step further and compared how well the data were described by a common reasoning slope and by school-specific slopes.')),
+    panel('SHARING A QUARTO REPORT',
+      text('Some HTML files linked to figure folders missing from the download.', 20),
+      text('Embed the figures in the HTML using this Quarto header setting.', 20),
+      { text: 'format:\n  html:\n    embed-resources: true', fontSize: 20, bold: true },
+      text('Open a copy of the HTML on its own to check that the figures appear.', 20)),
+  ],
+});
 
 addStudyOverviewSlide(pptx, {
-  title: 'Infant growth during the first year',
+  title: 'Today: Infant growth during the first year',
   studyTitle: 'THE INFANT GROWTH STUDY',
   bullets: [
     `Researchers measured height repeatedly in ${r.children} boys between ${r.age_range[0]} and ${r.age_range[1]} weeks of age.`,
@@ -62,7 +164,7 @@ addStudyOverviewSlide(pptx, {
     'How does height change with age, and how much do growth trajectories vary between boys?',
     'Is birth weight associated with the mean growth trajectory, and if so, does that association change with age?',
   ],
-  questionHeight: 2.85,
+  questionHeight: 3.75,
   assetPath: asset('infant_length_visit'),
 });
 
@@ -72,15 +174,13 @@ figure('Exploratory data analysis', 'observed',
   'Green lines connect observed visits for six boys. The dark curve smooths measurements from all 100 boys.',
   'What shape does the mean growth trajectory have? How closely do the individual boys’ trajectories follow that shape?');
 
-panels({
+modelSlide({
   title: 'A time-only model with a random intercept',
-  intro: 'For boy i at visit j, tᵢⱼ is age in weeks minus 26. At 26 weeks, tᵢⱼ = 0.',
-  panels: [
-    panel('HEIGHT AT ONE VISIT',
-      plot('linear_growth_model', 1.34),
-      text('β₀ is the mean height at 26 weeks (cm). β₁ is the weekly height gain (cm/week), shared by all boys.'),
-      text('The random intercept b₀ᵢ shifts boy i’s line up or down by the same amount at every visit.'),
-      text('The visit error εᵢⱼ is the difference between the measured height and the boy’s line. The visit errors are independent of the random intercepts.')),
+  equation: 'linear_growth_model',
+  bullets: [
+    'Population mean. At 26 weeks, β₀ is the mean height across boys.',
+    'Individual mean. At 26 weeks, a boy with random intercept b₀ᵢ has mean height β₀ + b₀ᵢ.',
+    'The population mean line and each boy’s own mean line rise by β₁ cm per week.',
   ],
 });
 
@@ -88,7 +188,6 @@ const fixedTerms = {
   '(Intercept)': 'Intercept at 26 weeks (cm)',
   t: 'Weekly height gain (cm/week)',
 };
-const meanHeight = r.ri_fixed.find(row => row.term === '(Intercept)');
 const weeklyGain = r.ri_fixed.find(row => row.term === 't');
 addTeachingTableSlide(pptx, {
   title: 'Fixed effects of the random-intercept model',
@@ -100,7 +199,7 @@ addTeachingTableSlide(pptx, {
       `${fmt(row.lower, digits)} to ${fmt(row.upper, digits)}`, row.p < .001 ? '< .001' : fmt(row.p, 3)];
   }),
   tableOptions: { firstColumnBold: false, headerFontSize: 19 },
-  takeaway: `The estimated mean height at 26 weeks is ${fmt(meanHeight.estimate, 1)} cm. The model estimates an average gain of ${fmt(weeklyGain.estimate)} cm per week.`,
+  takeaway: `The model predicts that mean height increases by ${fmt(weeklyGain.estimate)} cm each week.`,
   takeawayHeight: 1.10,
 });
 
@@ -114,37 +213,40 @@ panels({
         ['Child intercept', fmt(childVariance.vcov), fmt(childVariance.sdcor)],
         ['Visit residual', fmt(visitVariance.vcov), fmt(visitVariance.sdcor)],
       ], 2.20),
-      text(`The intercept SD (${fmt(childVariance.sdcor)} cm) describes the spread of boys’ trajectories around the population mean line.`, 19),
-      text(`The residual SD (${fmt(visitVariance.sdcor)} cm) describes the spread of observed heights around each boy’s fitted line.`, 19)),
+      text(`Between boys. The shift from the population mean line to a boy’s own mean line is b₀ᵢ. The estimated SD of these shifts is ${fmt(childVariance.sdcor)} cm.`, 19),
+      text(`Within a boy. Measured heights vary around his own mean line. The estimated SD of this variation is ${fmt(visitVariance.sdcor)} cm.`, 19)),
     panel('OBSERVED HEIGHTS AND FITTED LINES', plot('intercept', 3.45),
       text('The dashed line is the population mean. Each boy has a parallel fitted line. Vertical segments show the residuals at his visits.', 18)),
   ],
 });
 
-panels({
+addFigureSlide(pptx, {
   title: 'Checking the fit of the linear age trend',
-  panels: [
-    panel('CONDITIONAL RESIDUALS BY AGE', plot('residual_linear', 3.55),
-      text('Each dot is one visit. The curve smooths the residuals across ages.', 18)),
-    panel('READ THE PATTERN',
-      text('A conditional residual is observed height minus the height predicted for that child at that visit.'),
-      text('If a linear age trend describes mean growth well, the smoothed residuals should stay close to zero across ages.'),
-      text('Here the curve dips below zero at early and late ages and rises above zero in the middle. The model overpredicts height at the ends of the age range.')),
+  assetPath: asset('residual_linear_wide'),
+});
+
+modelSlide({
+  title: 'A quadratic age trend for infant height',
+  equation: 'quadratic_growth_model',
+  bullets: [
+    'Adding age squared lets the population mean curve bend.',
+    'At 26 weeks, the population mean height is β₀. Boy i’s own mean height is β₀ + b₀ᵢ.',
+    'All boys share the same curve shape, so this height difference stays constant across ages.',
   ],
 });
 
+const meanHeight26 = r.quad_fixed.find(row => row.term === '(Intercept)').estimate;
+const meanRate26 = r.quad_fixed.find(row => row.term === 't').estimate;
 panels({
-  title: 'A quadratic age trend for infant height',
-  intro: 'Let t be age in weeks minus 26. Adding t² lets the rate of growth change with age.',
+  title: 'What can we read from the mean growth curve?',
   panels: [
-    panel('POPULATION MEAN GROWTH TRAJECTORY',
-      metric('β₀ + β₁t + β₂t²'),
-      text('At 26 weeks, β₀ is the mean height and β₁ is the growth rate in cm/week.'),
-      text('At other ages, the growth rate is β₁ + 2β₂t. Each additional week changes the rate by 2β₂.')),
-    panel('GROWTH TRAJECTORY FOR CHILD i',
-      text('(β₀ + b₀ᵢ) + β₁t + β₂t²', 23),
-      text('The random intercept shifts the whole curve up or down by the same amount at every age.'),
-      text('All children share the same linear and quadratic age coefficients. The visit error is the difference between the measured height and the child’s curve.')),
+    panel('HEIGHT AT 26 WEEKS',
+      plot('mean_curve_height', 3.30),
+      text(`The point on the curve at 26 weeks gives the estimated mean height of ${fmt(meanHeight26, 1)} cm.`, 19)),
+    panel('GROWTH RATE AT 26 WEEKS',
+      plot('mean_curve_rate', 3.30),
+      text('The tangent’s slope gives the growth rate. Differentiate the curve to get β₁ + 2β₂t.', 19),
+      text(`At 26 weeks, t = 0. The slope is β₁, estimated at ${fmt(meanRate26, 3)} cm/week.`, 19)),
   ],
 });
 
@@ -177,47 +279,51 @@ panels({
 });
 
 panels({
-  title: 'Comparing predicted gains over eight weeks',
+  title: 'Does the quadratic age trend improve the fit?',
   panels: [
-    panel('PREDICTED MEAN GAIN',
-      table([col('Age interval'), col('Height gain')], [
-        ['12–20 weeks', fmt(r.gain[0], 1) + ' cm'], ['36–44 weeks', fmt(r.gain[1], 1) + ' cm'],
-      ], 2.02),
-      text('Fitted gain = end height − start height.')),
-    panel('RESIDUALS AFTER ADDING CURVATURE', plot('residual_quadratic', 3.12),
-      text('The smooth curve now stays much closer to zero across ages.', 18)),
+    panel('LINEAR AGE TREND', plot('residual_linear', 3.58)),
+    panel('QUADRATIC AGE TREND', plot('residual_quadratic', 3.58)),
   ],
-  takeaway: `Over the same eight-week span, estimated growth is ${fmt(r.gain[0] - r.gain[1], 1)} cm greater in the earlier interval.`,
+  takeaway: 'With a linear age trend, the model overpredicts height at early and late ages. After adding the quadratic term, the smoothed residuals stay closer to zero across ages.',
+  takeawayHeight: 1.02,
 });
 
-panels({
-  title: 'Fitting a random linear age slope for each boy',
-  panels: [
-    { title: 'FIXED EFFECTS FOR THE POPULATION MEAN', weight: 1.5,
-      blocks: [quadraticFixedTable(r.selected_fixed),
-        text('At 26 weeks, boy i’s growth rate is β₁ + b₁ᵢ. The shared quadratic coefficient means every boy’s rate slows by the same amount each week.', 19)] },
-    panel('TWO BOYS’ FITTED TRAJECTORIES', plot('selected_trajectories', 3.1),
-      text('Dots mark observed heights. Each solid curve is one boy’s fitted trajectory. The dashed curve is the population mean.', 18)),
+modelSlide({
+  title: 'Adding a random slope for age',
+  equation: 'random_slope_growth_model', randomEffects: randomInterceptSlope,
+  bullets: [
+    'At 26 weeks, β₀ is the population mean height and β₁ is the population mean growth rate.',
+    'At 26 weeks, boy i’s mean height is β₀ + b₀ᵢ and his growth rate is β₁ + b₁ᵢ.',
+    'All boys share the same curvature. Their growth rates change by the same amount each week.',
   ],
 });
 
+const selectedRate26 = r.selected_fixed.find(row => row.term === 't').estimate;
 const interceptSlopeCorrelation = (r.correlation > 0 ? '+' : '') + fmt(r.correlation);
 panels({
-  title: 'Interpreting the random linear age slope',
+  title: 'Results of the random-slope model',
   panels: [
     panel('ESTIMATED VARIANCE COMPONENTS',
-      table([{ label: 'Component', weight: 1.18 }, col('Variance', .92), col('SD', 1.12),
-        col('Corr. with\nintercept', 1.00)], [
-        ['Child intercept', fmt(r.rs_intercept_sd ** 2), fmt(r.rs_intercept_sd) + ' cm', ''],
-        ['Child age slope', fmt(r.slope_sd ** 2, 5), fmt(r.slope_sd, 3) + ' cm/wk', interceptSlopeCorrelation],
-        ['Visit residual', fmt(r.rs_residual_sd ** 2), fmt(r.rs_residual_sd) + ' cm', ''],
-      ], 3.20, { headerHeight: .78, fontSize: 17, headerFontSize: 16, cellPaddingX: .04 }),
-      text('Height variances are in cm². The slope variance is in (cm/week)².', 17)),
-    panel('INTERPRETING THE CHILD AGE SLOPE',
-      { text: 'How much do growth rates vary?', fontSize: 22, bold: true },
-      text(`At 26 weeks, the between-child SD in growth rate is ${fmt(r.slope_sd, 3)} cm/week. A boy one SD above the mean rate gains ${fmt(14 * r.slope_sd)} cm more than average over 14 weeks.`, 20),
-      { text: 'How is height at 26 weeks related to growth rate?', fontSize: 22, bold: true },
-      text(`The intercept–slope correlation is ${interceptSlopeCorrelation}. In this model, boys who are taller at 26 weeks tend to grow slightly faster.`, 20)),
+      table([{ label: 'Component', weight: 1.3 }, col('Variance'), col('SD', 1.1),
+        col('Corr. with\nintercept', 1.1)], [
+        ['Child\nintercept', fmt(r.rs_intercept_sd ** 2), fmt(r.rs_intercept_sd) + ' cm', ''],
+        ['Child\nage slope', fmt(r.slope_sd ** 2, 5), fmt(r.slope_sd, 3) + '\ncm/week', interceptSlopeCorrelation],
+        ['Visit\nresidual', fmt(r.rs_residual_sd ** 2), fmt(r.rs_residual_sd) + ' cm', ''],
+      ], 3.35, { headerHeight: .72, fontSize: 16, headerFontSize: 15, cellPaddingX: .04 })),
+    { title: 'ESTIMATED FIXED EFFECTS', weight: 1.4,
+      blocks: [quadraticFixedTable(r.selected_fixed)] },
+  ],
+});
+
+panels({
+  title: 'How do growth trajectories vary between boys?',
+  panels: [
+    panel('TWO BOYS’ FITTED TRAJECTORIES', plot('selected_trajectories', 3.55),
+      text('The solid curves show two boys’ fitted heights. The dashed curve shows the population mean.', 18)),
+    panel('INTERPRETING THE VARIANCE COMPONENTS',
+      text(`At 26 weeks, the estimated SD of boys’ individual mean heights is ${fmt(r.rs_intercept_sd)} cm.`, 20),
+      text(`At 26 weeks, the estimated SD of boys’ growth rates is ${fmt(r.slope_sd, 3)} cm/week. Under the fitted model, about 68% of these rates lie between ${fmt(selectedRate26 - r.slope_sd)} and ${fmt(selectedRate26 + r.slope_sd)} cm/week.`, 20),
+      text(`Within a boy, measured heights vary around his own mean curve. The estimated SD is ${fmt(r.rs_residual_sd)} cm.`, 20)),
   ],
 });
 
@@ -261,7 +367,7 @@ function compareGrowthModels(title, simpler, extended, takeaway) {
   };
   addTeachingTableSlide(pptx, {
     title,
-    intro: 'Both models use REML, the same visits and the same quadratic population mean.',
+    intro: 'Both models use REML on the same visits and include age and age squared as fixed effects.',
     columns: [{ label: 'Random effects for each child', weight: 3.15 }, col('Parameters', 1.10), col('AIC')],
     rows: [simpler, extended].map(model => {
       const row = r.comparison.find(candidate => candidate.model === model);
@@ -273,25 +379,18 @@ function compareGrowthModels(title, simpler, extended, takeaway) {
 }
 
 compareGrowthModels('Does AIC favor a child-specific growth rate?', 'intercept', 'slope',
-  'AIC falls when the linear age slope varies between boys. The gain in fit outweighs the penalty for estimating the slope variance and its correlation with height at 26 weeks.');
+  'AIC falls when the model allows growth rates to vary between boys. The gain in fit outweighs the penalty for estimating the slope variance and the intercept–slope covariance.');
 
-panels({
-  title: 'Adding a random quadratic age slope',
-  panels: [
-    { title: 'BETWEEN-CHILD VARIATION', weight: 1.35, blocks: [
-      table([{ label: 'Child effect', weight: 1.35 }, col('SD', 1.40), col('Corr. with\nintercept', 1.05),
-        col('Corr. with\nlinear age', 1.05)], [
-        ['Intercept', fmt(r.full_sd[0]) + ' cm', '', ''],
-        ['Linear age', fmt(r.full_sd[1], 3) + ' cm/wk', fmt(r.full_cor[1][0]), ''],
-        ['Quadratic age', fmt(r.full_sd[2], 5) + ' cm/wk²', fmt(r.full_cor[2][0]), fmt(r.full_cor[2][1])],
-      ], 3.00, { headerHeight: .78, fontSize: 17, headerFontSize: 16 }),
-      text(`Visit residual SD = ${fmt(r.full_residual_sd)} cm.`, 19),
-    ] },
-    panel('CHILD-SPECIFIC CURVATURE',
-      text('Two boys could grow at the same rate at 26 weeks, yet one boy’s growth could slow more sharply over the next month.'),
-      text('Give each boy a quadratic coefficient β₂ + b₂ᵢ. This adds its variance and its correlations with the intercept and linear slope.', 20)),
+modelSlide({
+  title: 'Adding a random slope for age squared',
+  equation: 'random_quadratic_growth_model',
+  randomEffects: { distribution: modelAsset('random_intercept_slope_curvature'), height: 1.00,
+    description: 'The three random effects can be correlated.' },
+  bullets: [
+    'At 26 weeks, β₀ is the population mean height and β₁ is the population mean growth rate.',
+    'At 26 weeks, boy i’s mean height is β₀ + b₀ᵢ and his growth rate is β₁ + b₁ᵢ.',
+    'Each boy has his own curvature. His growth rate changes by 2(β₂ + b₂ᵢ) cm/week each week.',
   ],
-  takeaway: 'Does allowing curvature to vary between boys improve the fit enough to justify those three parameters?',
 });
 
 compareGrowthModels('Does AIC favor child-specific curvature?', 'slope', 'full',
@@ -303,7 +402,7 @@ panels({
   introHeight: .83,
   panels: [
     panel('STEP-UP APPROACH',
-      text('Start with a random intercept so boys can differ in height at 26 weeks.'),
+      text('Start with a random intercept so each boy’s mean curve can shift up or down.'),
       text('Add a random linear slope so boys can differ in growth rate. Then add a random quadratic slope so they can differ in how quickly growth slows.')),
     panel('TOP-DOWN APPROACH',
       text('Start with a model in which height, growth rate and curvature can all vary between boys.'),
@@ -322,16 +421,14 @@ figure('Exploring growth by birth weight', 'birth_weight_tertiles',
   `Each dot is a visit. Curves smooth heights in the three birth-weight groups, with cutoffs at ${cut1} g and ${cut2} g.`,
   'At a given age, how does height differ across the birth-weight groups? How does the gap between the curves change as the boys grow?');
 
-panels({
+modelSlide({
   title: 'Birth weight can modify growth rate and curvature',
-  intro: 'For boy i at visit j, tᵢⱼ is age in weeks minus 26, and wᵢ is birth weight in kg minus 3.5.',
-  introHeight: .54,
-  panels: [
-    panel('HEIGHT AT ONE VISIT',
-      plot('birth_weight_growth_model', 1.35),
-      text('For boys born at 3.5 kg, the mean height is β₀ + β₁t + β₂t².', 21),
-      text('For each additional kg at birth, the mean height gap is β₃ at 26 weeks. The two interactions allow this gap to change with age as β₃ + β₄t + β₅t².', 21),
-      text('Each boy has a random intercept and slope. D contains their variances and covariance. Visit errors are independent of these effects.', 20)),
+  equation: 'birth_weight_growth_model', randomEffects: randomInterceptSlope,
+  notation: 'tᵢⱼ is age in weeks minus 26. wᵢ is birth weight in kg minus 3.5.',
+  bullets: [
+    'For boys born at 3.5 kg, the mean height curve is β₀ + β₁t + β₂t².',
+    'At 26 weeks, a 1 kg higher birth weight is associated with a mean height difference of β₃ cm.',
+    'The interactions let this difference change with age. At time t, it is β₃ + β₄t + β₅t².',
   ],
 });
 
@@ -369,7 +466,7 @@ birthWeightTestSlide({
   reduced: 'Age only', test: r.overall_test,
   terms: 'Use ML because the fixed effects differ.\nχ² = 2 × gain in log likelihood.',
   nullEquation: 'H₀: β₃ = β₄ = β₅ = 0',
-  nullHypothesis: 'All three restrictions hold together. Boys of every birth weight share the same mean height trajectory.',
+  nullHypothesis: 'All three restrictions hold together. The population mean height curve is the same at every birth weight.',
   decision: 'The data provide evidence that mean growth trajectories differ by birth weight.',
   takeaway: 'With evidence of an association, proceed to test whether the gap changes with age. Otherwise, the planned testing sequence ends here.',
 });
@@ -395,7 +492,7 @@ const weightEffect = r.birth_fixed.find(row => row.term === 'w').estimate;
 const weightInteraction = r.birth_fixed.find(row => row.term === 't:w').estimate;
 addTeachingTableSlide(pptx, {
   title: 'Interpreting the fixed effects',
-  intro: 'REML estimates. The intercept and linear age coefficient describe a boy born at 3.5 kg.',
+  intro: 'REML estimates. At 26 weeks, β₀ and β₁ give mean height and mean growth rate for boys born at 3.5 kg.',
   columns: [{ label: 'Fixed effect', weight: 2.75 }, col('Estimate'), col('SE'), col('95% CI', 1.8), col('p-value')],
   rows: r.birth_fixed.map(row => {
     const [label, digits] = birthTerms[row.term];
@@ -404,7 +501,7 @@ addTeachingTableSlide(pptx, {
   }),
   tableOptions: { firstColumnBold: false, headerFontSize: 18, cellPaddingY: .03 },
   fontSize: 18,
-  takeaway: `At 26 weeks, a 1 kg higher birth weight is associated with ${fmt(weightEffect)} cm greater mean height and a growth rate ${fmt(-weightInteraction, 3)} cm/week slower.`,
+  takeaway: `At 26 weeks, a 1 kg higher birth weight is associated with ${fmt(weightEffect)} cm greater mean height and a mean growth rate ${fmt(-weightInteraction, 3)} cm/week slower.`,
   takeawayHeight: 1.03,
 });
 
@@ -416,7 +513,7 @@ figure('Estimating mean growth at two reference birth weights', 'birth_weight_em
 const [earlyGap, middleGap, lateGap] = r.birth_contrasts;
 figure('Interpreting the height difference across age', 'birth_weight_contrast',
   `Birth weights of ${highWeight} kg versus ${lowWeight} kg (heavier minus lighter). Shading shows the pointwise 95% CI.`,
-  `The fitted gap narrows from ${fmt(earlyGap.estimate)} cm at ${earlyGap.age} weeks to ${fmt(middleGap.estimate)} cm at ${middleGap.age} weeks and ${fmt(lateGap.estimate)} cm at ${lateGap.age} weeks.`);
+  `The estimated mean height gap narrows from ${fmt(earlyGap.estimate)} cm at ${earlyGap.age} weeks to ${fmt(middleGap.estimate)} cm at ${middleGap.age} weeks and ${fmt(lateGap.estimate)} cm at ${lateGap.age} weeks.`);
 
 addFigureSlide(pptx, { title: 'Time for Lab 8', assetPath: asset('lab8_chick_diet') });
 
@@ -444,34 +541,17 @@ addFigureSlide(pptx, {
 const av = r.alcohol_visits;
 const annualChange = (k, term) => fmt(av[k][term] - av[k - 1][term]);
 
-panels({
+modelSlide({
   title: 'Treating age as a factor gives a mean at each visit',
-  panels: [
-    panel('ALCOHOL-USE SCORE FOR ADOLESCENT i AT VISIT j',
-      metric('Scoreᵢⱼ = α₀ + α₁ I(age = 15) + α₂ I(age = 16) + b₀ᵢ + εᵢⱼ'),
-      text('Each indicator equals 1 at the named age and 0 otherwise. At age 14 both are 0.'),
-      text('The random intercept b₀ᵢ shifts all three means by the same amount for adolescent i.'),
-      table([{ label: 'Population mean', weight: 1.45 }, ...av.map(v => col('Age ' + v.age))], [
-        ['Model', 'α₀', 'α₀ + α₁', 'α₀ + α₂'],
-        ['Estimated score', ...av.map(v => fmt(v.factor_mean))],
-      ], 1.72)),
+  equation: 'alcohol_score', adolescents: true,
+  notation: 'At age 14, both indicators are zero. Each indicator equals one at its named age.',
+  bullets: [
+    'At each visit, adolescent i’s own mean score equals the population mean at that age plus b₀ᵢ.',
+    `Estimated mean gains (points) are ${annualChange(1, 'factor_mean')} at 14–15 (α₁) and ${annualChange(2, 'factor_mean')} at 15–16 (α₂ − α₁).`,
   ],
-  takeaway: `From 14 to 15, the mean rises by α₁ = ${annualChange(1, 'factor_mean')} points. From 15 to 16, it rises by α₂ − α₁ = ${annualChange(2, 'factor_mean')} points. Both coefficients use age 14 as the reference.`,
-  takeawayHeight: 1.10,
-});
-
-panels({
-  title: 'Random visit effects allow changes to differ between adolescents',
-  panels: [
-    panel('A RANDOM INTERCEPT',
-      text('Each adolescent has their own starting level at age 14.'),
-      text('The model gives everyone the same expected change in the first year and the same expected change in the second.')),
-    panel('ADDING TWO RANDOM VISIT EFFECTS',
-      text('Each adolescent now has their own expected change from age 14 to 15 and their own expected change from age 14 to 16.'),
-      text('Both changes are measured from the starting level at age 14.')),
-  ],
-  takeaway: 'With their own starting score and two changes, each adolescent’s fitted scores can match all three observations exactly. We then cannot estimate how much scores fluctuate around that individual pattern.',
-  takeawayHeight: 1.34,
+  resultsTable: { h: 1.30, headerHeight: .40, cellPaddingY: .02, fontSize: 17, headerFontSize: 16,
+    columns: [{ label: 'Population mean', weight: 1.45 }, ...av.map(v => col('Age ' + v.age))],
+    rows: [['Model', 'α₀', 'α₀ + α₁', 'α₀ + α₂'], ['Estimated score', ...av.map(v => fmt(v.factor_mean))]] },
 });
 
 addTeachingTableSlide(pptx, {
