@@ -1,0 +1,56 @@
+{
+  "patients": 59,
+  "periods": 4,
+  "observations": 236,
+  "sd_patient": 0.52369119,
+  "fixed_effects": [
+    {
+      "term": "(Intercept)",
+      "estimate": 1.88389351,
+      "se": 0.11431772,
+      "p": 5.15487123e-61
+    },
+    {
+      "term": "trtprogabide",
+      "estimate": -0.33541249,
+      "se": 0.15141256,
+      "p": 0.02674481
+    },
+    {
+      "term": "lbase",
+      "estimate": 1.01119107,
+      "se": 0.1009855,
+      "p": 1.33326046e-23
+    },
+    {
+      "term": "period2",
+      "estimate": -0.06858426,
+      "se": 0.06262855,
+      "p": 0.27347472
+    },
+    {
+      "term": "period3",
+      "estimate": -0.05849756,
+      "se": 0.06246581,
+      "p": 0.34902957
+    },
+    {
+      "term": "period4",
+      "estimate": -0.20298706,
+      "se": 0.0649163,
+      "p": 0.00176658
+    }
+  ],
+  "independent": {
+    "ratio": 0.90002877,
+    "se": 0.04529706,
+    "lower": 0.823568,
+    "upper": 0.98358822
+  },
+  "patient_intercept": {
+    "ratio": 0.71504308,
+    "se": 0.15141256,
+    "lower": 0.53143432,
+    "upper": 0.96208804
+  }
+}

@@ -28,7 +28,12 @@
     "render:week4": "node scripts/render_lecture.js lectures_2627/week4/Beyond_MLR_Week_4.pptx",
     "build:week4": "npm run slides:week4 && npm run render:week4",
     "figures:week4": "Rscript lectures_2627/week4/generate_assignment_recap.R && Rscript lectures_2627/week4/generate_growth.R && node lectures_2627/week4/generate_model_equations.js",
-    "rebuild:week4": "npm run figures:week4 && npm run build:week4"
+    "rebuild:week4": "npm run figures:week4 && npm run build:week4",
+    "slides:week5": "node lectures_2627/week5/build_week5.js",
+    "render:week5": "node scripts/render_lecture.js lectures_2627/week5/Beyond_MLR_Week_5.pptx",
+    "build:week5": "npm run slides:week5 && npm run render:week5",
+    "figures:week5": "Rscript lectures_2627/week5/generate_heart_failure.R && Rscript lectures_2627/week5/generate_british_doctors.R && Rscript lectures_2627/week5/generate_epilepsy.R",
+    "rebuild:week5": "npm run figures:week5 && npm run build:week5"
   },
   "dependencies": {
     "skia-canvas": "3.0.8"

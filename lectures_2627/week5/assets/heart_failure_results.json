@@ -1,0 +1,88 @@
+{
+  "n": 1000,
+  "example": [
+    {
+      "id": 1,
+      "age": 59,
+      "comorbidity": "No",
+      "admissions": 0
+    },
+    {
+      "id": 2,
+      "age": 63,
+      "comorbidity": "No",
+      "admissions": 3
+    },
+    {
+      "id": 3,
+      "age": 81,
+      "comorbidity": "No",
+      "admissions": 1
+    },
+    {
+      "id": 4,
+      "age": 66,
+      "comorbidity": "No",
+      "admissions": 1
+    },
+    {
+      "id": 5,
+      "age": 66,
+      "comorbidity": "No",
+      "admissions": 0
+    },
+    {
+      "id": 6,
+      "age": 82,
+      "comorbidity": "Yes",
+      "admissions": 3
+    }
+  ],
+  "fixed": [
+    {
+      "term": "(Intercept)",
+      "estimate": 0.1155786189419,
+      "se": 0.03901323689288,
+      "p": 0.003051034213341,
+      "_row": "(Intercept)"
+    },
+    {
+      "term": "age_decades",
+      "estimate": 0.348573898634,
+      "se": 0.02709205024092,
+      "p": 6.967818558087e-38,
+      "_row": "age_decades"
+    },
+    {
+      "term": "comorbidityYes",
+      "estimate": 0.2608994925681,
+      "se": 0.05454177533282,
+      "p": 1.722860240601e-06,
+      "_row": "comorbidityYes"
+    }
+  ],
+  "predicted": [
+    {
+      "comorbidity": "No",
+      "estimate": 1.122522762631,
+      "lower": 1.039889107133,
+      "upper": 1.211722811578
+    },
+    {
+      "comorbidity": "Yes",
+      "estimate": 1.457143644401,
+      "lower": 1.345644083742,
+      "upper": 1.577882016554
+    }
+  ],
+  "comorbidity_ratio": {
+    "ratio": 1.298097190462,
+    "lower": 1.16649039366,
+    "upper": 1.444552244103
+  },
+  "patient2_mean": 1.046931850189,
+  "patient2_residual": 1.908790177824,
+  "pearson_sum": 979.332858632066,
+  "residual_df": 997,
+  "dispersion": 0.9822796977252
+}

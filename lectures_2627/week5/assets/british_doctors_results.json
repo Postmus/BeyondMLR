@@ -1,0 +1,19 @@
+{
+  "groups": [
+    {
+      "smoking": "Non-smokers",
+      "deaths": 28,
+      "person_years": 5710,
+      "rate_per_1000": 4.90367776
+    },
+    {
+      "smoking": "Smokers",
+      "deaths": 206,
+      "person_years": 28612,
+      "rate_per_1000": 7.19977632
+    }
+  ],
+  "ratio": 1.4682401,
+  "lower": 0.98935224,
+  "upper": 2.1789297
+}
