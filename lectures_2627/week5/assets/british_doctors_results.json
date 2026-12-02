@@ -1,19 +1,149 @@
 {
   "groups": [
     {
+      "age_band": "35–44",
       "smoking": "Non-smokers",
-      "deaths": 28,
-      "person_years": 5710,
-      "rate_per_1000": 4.90367776
+      "deaths": 2,
+      "person_years": 18790
     },
     {
+      "age_band": "35–44",
+      "smoking": "Smokers",
+      "deaths": 32,
+      "person_years": 52407
+    },
+    {
+      "age_band": "45–54",
+      "smoking": "Non-smokers",
+      "deaths": 12,
+      "person_years": 10673
+    },
+    {
+      "age_band": "45–54",
+      "smoking": "Smokers",
+      "deaths": 104,
+      "person_years": 43248
+    },
+    {
+      "age_band": "55–64",
+      "smoking": "Non-smokers",
+      "deaths": 28,
+      "person_years": 5710
+    },
+    {
+      "age_band": "55–64",
       "smoking": "Smokers",
       "deaths": 206,
-      "person_years": 28612,
-      "rate_per_1000": 7.19977632
+      "person_years": 28612
+    },
+    {
+      "age_band": "65–74",
+      "smoking": "Non-smokers",
+      "deaths": 28,
+      "person_years": 2585
+    },
+    {
+      "age_band": "65–74",
+      "smoking": "Smokers",
+      "deaths": 186,
+      "person_years": 12663
+    },
+    {
+      "age_band": "75–84",
+      "smoking": "Non-smokers",
+      "deaths": 31,
+      "person_years": 1462
+    },
+    {
+      "age_band": "75–84",
+      "smoking": "Smokers",
+      "deaths": 102,
+      "person_years": 5317
     }
   ],
-  "ratio": 1.4682401,
-  "lower": 0.98935224,
-  "upper": 2.1789297
+  "common": {
+    "ratio": 1.42551854,
+    "lower": 1.15498387,
+    "upper": 1.75942121,
+    "fixed": [
+      {
+        "term": "(Intercept)",
+        "estimate": -7.91932571,
+        "se": 0.19176124,
+        "p": 0
+      },
+      {
+        "term": "smokingSmokers",
+        "estimate": 0.35453564,
+        "se": 0.10737404,
+        "p": 0.00096041
+      },
+      {
+        "term": "age_band45–54",
+        "estimate": 1.48400701,
+        "se": 0.19510284,
+        "p": 2.82095587e-14
+      },
+      {
+        "term": "age_band55–64",
+        "estimate": 2.62750512,
+        "se": 0.1837267,
+        "p": 2.15190033e-46
+      },
+      {
+        "term": "age_band65–74",
+        "estimate": 3.35049279,
+        "se": 0.18479862,
+        "p": 1.83060723e-73
+      },
+      {
+        "term": "age_band75–84",
+        "estimate": 3.70009645,
+        "se": 0.19221897,
+        "p": 1.42855494e-82
+      }
+    ]
+  },
+  "comparison": {
+    "statistic": 12.1323664,
+    "df": 4,
+    "p": 0.01639363
+  },
+  "age_ratios": [
+    {
+      "age_band": "35–44",
+      "observed": 5.73663824,
+      "ratio": 5.73663824,
+      "lower": 1.37481182,
+      "upper": 23.93710746
+    },
+    {
+      "age_band": "45–54",
+      "observed": 2.13881181,
+      "ratio": 2.13881181,
+      "lower": 1.17669138,
+      "upper": 3.88760899
+    },
+    {
+      "age_band": "55–64",
+      "observed": 1.4682401,
+      "ratio": 1.4682401,
+      "lower": 0.98935224,
+      "upper": 2.1789297
+    },
+    {
+      "age_band": "65–74",
+      "observed": 1.35605984,
+      "ratio": 1.35605984,
+      "lower": 0.91145092,
+      "upper": 2.01755052
+    },
+    {
+      "age_band": "75–84",
+      "observed": 0.90473041,
+      "ratio": 0.90473041,
+      "lower": 0.60526576,
+      "upper": 1.35235987
+    }
+  ]
 }

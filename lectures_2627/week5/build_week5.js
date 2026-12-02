@@ -4,6 +4,7 @@ const { FONT_FAMILIES } = require('../../slides-common/js/blr_theme');
 const { defineTemplateMasters, addBrandedTitleSlide, addSectionSlide, addFigureSlide } =
   require('../../slides-common/js/pptx_layout_primitives');
 const { addConceptPanelsSlide } = require('../../slides-common/js/concept_panels');
+const { addStudyOverviewSlide } = require('../../slides-common/js/course_builders');
 const { addTeachingTableSlide } = require('../../slides-common/js/teaching_table');
 const { writePresentation } = require('../../slides-common/js/write_presentation');
 const { warnIfSlideHasOverlaps, warnIfSlideElementsOutOfBounds } = require('../week1/pptxgenjs_helpers/layout');
@@ -37,26 +38,29 @@ addSectionSlide(pptx, {
 
 addSectionSlide(pptx, { sectionLabel: 'PART 1', sectionTitle: 'Poisson regression for event counts' });
 addHeartFailureSlides(pptx);
+addFigureSlide(pptx, { title: 'Time for Lab 9', assetPath: asset('lab9_asthma_break') });
 
 addSectionSlide(pptx, { sectionLabel: 'PART 2', sectionTitle: 'Comparing rates with unequal follow-up' });
 addBritishDoctorsSlides(pptx);
+addFigureSlide(pptx, { title: 'Time for Lab 10', assetPath: asset('lab10_football_break') });
 
 addSectionSlide(pptx, { sectionLabel: 'PART 3', sectionTitle: 'Random intercepts for repeated counts' });
 
-addConceptPanelsSlide(pptx, {
+addStudyOverviewSlide(pptx, {
   title: 'The epilepsy trial',
-  panels: [
-    { title: 'STUDY DESIGN', blocks: [
-      { text: 'Baseline seizures were counted over eight weeks.', fontSize: 20 },
-      { text: `The ${results.patients} patients were randomly assigned to progabide or placebo.`, fontSize: 20 },
-      { text: 'Each patient stayed on the assigned treatment. Seizures were counted in four consecutive two-week periods.', fontSize: 20 },
-      { text: 'Thall and Vail (1990), MASS::epil.', fontSize: 15, muted: true },
-    ] },
-    { title: 'RESEARCH QUESTIONS', blocks: [
-      { text: 'How do seizure rates compare between progabide and placebo after adjustment for baseline seizure frequency?', fontSize: 21 },
-      { text: 'How much do rates vary among patients on the same treatment with the same baseline frequency?', fontSize: 21 },
-    ] },
+  studyTitle: 'STUDY DESIGN AND DATA',
+  bullets: [
+    'Baseline counts covered eight weeks.',
+    `The ${results.patients} patients were randomly assigned to progabide or placebo.`,
+    'Seizures were counted in four consecutive two-week periods on the assigned treatment.',
+    'Thall and Vail (1990), MASS::epil.',
   ],
+  question: [
+    'How do seizure rates compare between progabide and placebo after adjustment for baseline seizure frequency?',
+    'How much do rates vary among patients on the same treatment with the same baseline frequency?',
+  ],
+  questionHeight: 2.75,
+  assetPath: asset('epilepsy_study'),
 });
 
 addFigureSlide(pptx, {

@@ -1,6 +1,7 @@
 const path = require('node:path');
 const { addFigureSlide } = require('../../slides-common/js/pptx_layout_primitives');
 const { addConceptPanelsSlide } = require('../../slides-common/js/concept_panels');
+const { addStudyOverviewSlide } = require('../../slides-common/js/course_builders');
 const { addTeachingTableSlide } = require('../../slides-common/js/teaching_table');
 const data = require('./assets/heart_failure_results.json');
 
@@ -19,19 +20,19 @@ function addHeartFailureSlides(pptx) {
     addFigureSlide(pptx, { title, assetPath: path.join(__dirname, 'assets', name + '.png'),
       caption, captionHeight: .75, captionFontSize: 17, captionMinFontSize: 17 });
   }
-  addConceptPanelsSlide(pptx, {
+  addStudyOverviewSlide(pptx, {
     title: 'Heart failure admissions during one year',
-    panels: [
-      { title: 'STUDY DESIGN', blocks: [
-        text('In this simulated cohort, 1,000 patients were each followed for one year. Each hospital admission for heart failure counted as one event.'),
-        text('A patient can have 0, 1, 2 or more admissions. The six patients shown had eight admissions in total, an average of 1.33 each.'),
-        { text: 'At the same age, how does the expected number of admissions differ between patients with and without comorbidity?', bold: true, fontSize: 19 },
-      ] },
-      { title: 'THE FIRST SIX PATIENTS', blocks: [
-        table([numeric('Patient'), numeric('Age (years)', 1.3), numeric('Comorbidity', 1.5), numeric('Admissions', 1.4)],
-          data.example.map(r => [r.id, r.age, r.comorbidity, r.admissions]), 3.6),
-      ] },
+    studyTitle: 'STUDY DESIGN AND DATA',
+    bullets: [
+      `In this simulated cohort, ${data.n.toLocaleString('en-GB')} patients were each followed for one year.`,
+      'The data record age, comorbidity status and the number of hospital admissions for heart failure during that year.',
     ],
+    question: [
+      'At the same age, how does the expected number of admissions differ between patients with and without comorbidity?',
+      'How does the expected number of admissions change with age at the same comorbidity status?',
+    ],
+    questionHeight: 2.75,
+    assetPath: path.join(__dirname, 'assets', 'heart_failure_study.png'),
   });
 
   figure('Exploratory data analysis of annual admissions', 'admission_counts',
