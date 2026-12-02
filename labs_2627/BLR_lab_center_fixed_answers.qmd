@@ -279,7 +279,7 @@ center_plot
 #| label: answer-center-means
 #| eval: true
 #| echo: false
-mean_table <- with(rehab, tapply(distance, list(center, treatment), mean))
+mean_table <- tapply(rehab$distance, list(rehab$center, rehab$treatment), mean)
 knitr::kable(mean_table, digits = 2,
              caption = "Observed mean walking distance (m)")
 ```
