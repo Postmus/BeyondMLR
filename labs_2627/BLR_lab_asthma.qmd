@@ -17,9 +17,9 @@ execute:
 
 # Asthma exacerbations during one year
 
-An asthma exacerbation is an episode in which a person’s symptoms worsen. In this simulated cohort, 500 people with asthma were followed for one year. Since everyone was followed for the same length of time, we can compare the groups’ mean counts directly as annual rates.
+An asthma exacerbation is an episode in which a person’s symptoms worsen. The dataset covers 500 people with asthma, each with one year of follow-up. A group’s mean count gives its average number of exacerbations per person in one year.
 
-Our question is whether smokers and non-smokers **of the same age** differ in their expected number of exacerbations. We begin with the observed counts in the two groups. We then use a Poisson model to bring people of different ages into the same analysis and estimate the smoking comparison at a common age.
+Our question is whether smokers and non-smokers **of the same age** differ in their expected annual number of exacerbations. We start by seeing how well a Poisson model with one common rate describes the overall counts. We then explore how counts vary with age and smoking before fitting a Poisson regression.
 
 # Setup and data
 
@@ -35,35 +35,62 @@ asthma$smoking <- factor(asthma$Smoking_Status, levels = c(0, 1),
 head(asthma)
 ```
 
-# Explore the counts
+# Overall exacerbation counts
 
-Each row in `asthma` represents one person. How common is it to finish the year without an exacerbation, and how often do several episodes occur? We can explore both questions by plotting the distribution of annual counts separately for smokers and non-smokers.
+Each row in `asthma` represents one person followed for one year. The bar chart shows how many people had each annual exacerbation count.
 
 ```{r}
-#| fig-alt: "Percentages of non-smokers and smokers reporting zero through seven exacerbations."
+#| fig-alt: "Number of people with each annual exacerbation count from zero to seven."
 ggplot(asthma, aes(x = Exacerbations)) +
-  geom_bar(aes(y = after_stat(100 * prop), group = 1), fill = "steelblue") +
-  facet_wrap(~ smoking) +
+  geom_bar(fill = "steelblue") +
   scale_x_continuous(breaks = 0:7) +
-  labs(x = "Exacerbations during one year", y = "People in smoking group (%)") +
+  labs(x = "Exacerbations during one year", y = "Number of people") +
   theme_minimal(base_size = 13)
 ```
 
-Look at the bar above zero in each panel. Its height gives the percentage of people in that smoking group who had no exacerbations. The percentages in each panel sum to 100%, so the heights are comparable even though the groups have different numbers of people.
+# A Poisson model with one common rate
 
-For the later dispersion check, we also need two summaries for the whole cohort. These use the counts from both groups together.
+The event rate $\lambda$ is the average number of events per unit of time. In the first model, everyone shares one annual rate, which we estimate using the overall mean count. The Poisson model assumes that the mean and variance of the annual count are equal. We compare the sample mean and variance, and check how closely the model predicts the observed percentage with zero exacerbations. In R, `dpois(0, lambda_common)` calculates the fitted probability of zero, $e^{-\lambda}$.
 
 ```{r}
-c(mean = mean(asthma$Exacerbations), variance = var(asthma$Exacerbations))
+lambda_common <- mean(asthma$Exacerbations)
+c(mean = lambda_common, variance = var(asthma$Exacerbations))
+c(observed_zero_percent = 100 * mean(asthma$Exacerbations == 0),
+  fitted_zero_percent = 100 * dpois(0, lambda_common))
 ```
 
 ::: {.callout-important icon=false title="Question 1"}
-Which group more often had zero exacerbations? Which group more often had three or more? Record the mean and variance across all 500 people for comparison later.
+How closely does the common-rate Poisson model reproduce the observed percentage of people with zero exacerbations?
 :::
 
-# Fit the Poisson model
+# Mean counts by age and smoking status
 
-The bars give a first impression of the smoking difference, but the people behind each bar span a range of ages. If one group is older on average, part of the observed difference could be related to age. To compare smokers and non-smokers at the same age, we include both predictors in the model.
+We plot the observed mean annual counts across age bands to see how exacerbations vary with age in each smoking group. The vertical gap between the lines shows the difference between smokers and non-smokers within each band.
+
+```{r}
+#| fig-alt: "Observed mean annual asthma exacerbations across four age bands, with one line per smoking group."
+asthma$age_band <- cut(asthma$Age, breaks = c(-Inf, 40, 50, 60, Inf),
+                       right = FALSE,
+                       labels = c("Under 40", "40–49", "50–59", "60 or older"))
+age_band_means <- aggregate(Exacerbations ~ age_band + smoking,
+                            data = asthma, FUN = mean)
+
+ggplot(age_band_means, aes(age_band, Exacerbations, group = smoking,
+                           color = smoking, shape = smoking)) +
+  geom_line() +
+  geom_point(size = 2.5) +
+  labs(x = "Age band", y = "Mean exacerbations during one year",
+       color = "Smoking status", shape = "Smoking status") +
+  theme_minimal(base_size = 13)
+```
+
+::: {.callout-important icon=false title="Question 2"}
+How do the mean counts for smokers and non-smokers compare across the age bands?
+:::
+
+# Fit a Poisson regression for age and smoking
+
+The plot compares smokers and non-smokers within broad age bands. We fit a Poisson regression using each person’s age to estimate how the expected rate differs between smokers and non-smokers of the same age.
 
 Let $\lambda_i$ be the expected number of exacerbations for person $i$ during one year. The model describes this mean through
 
@@ -92,13 +119,13 @@ exp(cbind(estimate = coef(model_age_decades), confint.default(model_age_decades)
 
 The exponentiated intercept gives the expected annual rate for a 50-year-old non-smoker. In the `smokingSmoker` row, a rate ratio of 1 would mean equal expected rates in the two groups.
 
-::: {.callout-important icon=false title="Question 2"}
+::: {.callout-important icon=false title="Question 3"}
 Among people of the same age, how does the expected annual exacerbation rate compare between smokers and non-smokers? Use the estimated rate ratio and its 95% confidence interval in your interpretation.
 :::
 
 # Expected annual rates at ages 40, 50 and 60
 
-We can use **estimated marginal means** to see how the age effect translates into expected episodes per year. We will use the fitted model to estimate the annual rate for each smoking group at ages 40, 50 and 60. Age 50 connects these estimates to the intercept. The two ten-year steps let us examine what the same change in age means at different starting rates.
+We use **estimated marginal means** to see how the age effect translates into expected episodes per year. The fitted model gives an annual rate for each smoking group at ages 40, 50 and 60. Age 50 connects these estimates to the intercept. The two ten-year steps let us examine what the same change in age means at different starting rates.
 
 In `emmeans()`, `~ smoking | age_decades` requests a mean for each smoking group at each selected age. The three ages correspond to −1, 0 and 1 on the model’s age scale. With `type = "response"`, the means are in exacerbations per person per year.
 
@@ -114,15 +141,15 @@ rate_table <- xtabs(rate ~ age + smoking, data = rates)
 round(rate_table, 2)
 ```
 
-Each row gives the fitted rates for people of the same age. Reading down a column holds smoking status fixed. For a percentage increase, divide the change in rate by the rate at the start of that ten-year step and multiply by 100.
+Each row gives the fitted rates for people of the same age, and each column gives the rates across ages for one smoking group. The percentage increase is the change in rate divided by the rate at the start of the ten-year step, multiplied by 100.
 
-::: {.callout-important icon=false title="Question 3"}
+::: {.callout-important icon=false title="Question 4"}
 Use the fitted rates for smokers at ages 40, 50 and 60. For each ten-year step, calculate the increase in exacerbations per year and the percentage increase. Which of these stays approximately constant?
 :::
 
 # Check dispersion around the fitted mean
 
-In Question 1 we calculated the variance around a single mean for all 500 people. The Poisson model gives each person a fitted mean based on age and smoking. Its variance assumption concerns the scatter **around those fitted means**.
+In the common-rate analysis, we calculated the variance around a single mean for all 500 people. The Poisson regression gives each person a fitted mean based on age and smoking. Its variance assumption concerns the scatter **around those fitted means**.
 
 For example, four observed exacerbations would be more surprising for someone with a fitted mean of one than for someone with a fitted mean of four. A Pearson residual captures that idea. It takes the observed count minus the fitted mean and divides by the square root of the fitted mean, the standard deviation under the Poisson model. We square the residuals so that departures in either direction contribute to the total.
 
@@ -136,15 +163,15 @@ c(pearson_sum = pearson_sum, residual_df = residual_df,
 
 The last number compares the sum of squared residuals with the residual degrees of freedom. A value close to 1 means the scatter around the fitted means is about as large as the Poisson model predicts.
 
-::: {.callout-important icon=false title="Question 4"}
-Does the dispersion estimate suggest substantial extra variation around the fitted counts? Why could the overall variance in Question 1 exceed the overall mean?
+::: {.callout-important icon=false title="Question 5"}
+Does the dispersion estimate suggest substantial extra variation around the fitted counts? Why could the overall variance from the common-rate analysis exceed the overall mean?
 :::
 
 ## Dispersion and uncertainty about the smoking comparison
 
 How would extra scatter affect our conclusion about smoking? Quasi-Poisson uses the same equation for the mean and allows the variance to be a multiple of that mean. It estimates the multiplier from the Pearson residuals. The standard errors are then scaled by the square root of the estimated dispersion.
 
-Before fitting the second model, use your dispersion estimate from Question 4 to predict what will happen to the standard error. Then use `update()` to change the family while keeping the same predictors.
+The dispersion estimate from Question 5 tells us how much we expect the standard error to change. We fit the quasi-Poisson model with `update()`, which changes the family while keeping the same predictors.
 
 ```{r}
 model_quasipoisson <- update(model_age_decades, family = quasipoisson())
@@ -154,8 +181,8 @@ rbind(Poisson = coef(summary(model_age_decades))["smokingSmoker", 1:2],
       quasi_Poisson = coef(summary(model_quasipoisson))["smokingSmoker", 1:2])
 ```
 
-In the final table, read down the `Estimate` column to compare the fitted log rate ratios. The `Std. Error` column describes the uncertainty in each estimate.
+The final table compares the fitted log rate ratios in the `Estimate` column and their standard errors in the `Std. Error` column.
 
-::: {.callout-important icon=false title="Question 5"}
+::: {.callout-important icon=false title="Question 6"}
 How much does the smoking estimate change? How much does its standard error change? If the estimated dispersion had been 2, what would happen to that standard error?
 :::

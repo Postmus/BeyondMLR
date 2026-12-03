@@ -18,7 +18,9 @@ execute:
 
 # Training and matches
 
-During five seasons from 2014–15 through 2018–19, participating US college men’s football teams reported **1,463 injuries during training** and **1,358 during matches**. An injury counted when it occurred during a scheduled practice or competition and required medical attention. These are the reported counts in Table 1 of the [NCAA men’s soccer injury study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8293884/#T1).
+During five seasons from 2014–15 through 2018–19, participating US college men’s football (soccer) teams reported **1,463 injuries during training** and **1,358 during matches**. An injury counted when it occurred during a scheduled practice or competition and required medical attention. These are the reported counts in Table 1 of the [NCAA men’s soccer injury study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8293884/#T1).
+
+We ask how much higher the injury rate is in matches than in training and whether the match-to-training rate ratio varies by division.
 
 # Setup and data
 
@@ -70,41 +72,17 @@ How many times as high was the injury rate in matches as in training? Use the tw
 There were 16.88 injuries per 1,000 player-sessions in matches and 5.82 in training. The match-to-training rate ratio is 16.88 / 5.82 ≈ **2.90**. Injuries occurred at about 2.9 times the training rate during matches.
 :::
 
-The previous comparison pooled injuries and player-sessions across all three divisions. We can now ask whether the match-to-training ratio looks similar within each division. If the ratio differs by division, that suggests an interaction between session type and division.
-
-```{r}
-#| fig-alt: "Observed training and match injury rates per 1,000 player-sessions in each of the three divisions."
-football$rate_per_1000 <- 1000 * football$injuries / football$player_sessions
-ggplot(football, aes(division, rate_per_1000, color = session, shape = session)) +
-  geom_point(size = 3) +
-  expand_limits(y = 0) +
-  labs(x = "Competition division", y = "Injuries per 1,000 player-sessions",
-       color = "Session", shape = "Session") +
-  theme_minimal(base_size = 13)
-football[c("division", "session", "rate_per_1000")]
-```
-
-Each pair of points shows the two rates for one division. The vertical gap is the difference in injuries per 1,000 player-sessions. Its size depends on both the training rate and the match-to-training ratio. To examine whether the ratio varies by division, we can use the two rates in each division from the table.
-
-::: {.callout-important icon=false title="Question 3"}
-Calculate the match-to-training rate ratio for each division. How similar are the three ratios?
-:::
-
-::: {.callout-tip icon=false title="Model answer 3"}
-The observed ratios are **4.04 in Division I**, **2.52 in Division II**, and **2.49 in Division III**. Division I has the lowest training rate and the highest match rate. Its match-to-training ratio is considerably larger than the other two, which are quite similar.
-:::
-
 # Fit a Poisson model with an offset
 
-In the asthma study, one person contributed one year of follow-up. Here, each of the six counts comes with its own exposure. Two divisions could have the same training injury rate and still expect different numbers of training injuries because their teams contributed different numbers of player-sessions.
+The pooled rates give us a first comparison of training and matches. We now model the injury counts with session type as the only predictor. In Lab 9, each person contributed one year of follow-up. Here, the six injury counts have different numbers of player-sessions.
 
-For row $i$, let $E_i$ be the number of player-sessions and $r_i$ the injury rate per player-session. The expected count is $E_i r_i$. Taking logs turns that product into a sum. Our first model allows the rate to differ between training and matches.
+For row $i$, let $E_i$ be the number of player-sessions and $r_i$ the injury rate per player-session. The expected count is $E_i r_i$. Taking the natural log turns that product into a sum.
 
 $$
-\log(\text{expected injuries}_i) = \log(E_i) + \beta_0 + \beta_1 M_i,
+\ln(\text{expected injuries}_i) = \ln(E_i) + \beta_0 + \beta_1 M_i,
 $$
 
-where $M_i$ is 1 for a match row and 0 for a training row. We supply the known exposure through `offset(log(player_sessions))`. The coefficient of the offset is fixed at 1, so at a given rate, doubling the player-sessions doubles the expected number of injuries. The model estimates the other two coefficients from the injury counts. This fit uses all six rows and gives the three training rows a common rate and the three match rows a common rate.
+where $M_i$ is 1 for a match row and 0 for a training row. In R, we supply the natural log of exposure through `offset(log(player_sessions))`. The coefficient of the offset is fixed at 1, so at a given rate, doubling the player-sessions doubles the expected number of injuries. The model estimates the other two coefficients from the injury counts. This fit uses all six rows and gives the three training rows a common rate and the three match rows a common rate.
 
 ```{r}
 model_session <- glm(injuries ~ session + offset(log(player_sessions)),
@@ -113,17 +91,58 @@ summary(model_session)
 exp(coef(model_session)["sessionMatch"])
 ```
 
-::: {.callout-important icon=false title="Question 4"}
+::: {.callout-important icon=false title="Question 3"}
 How does the rate ratio from the model compare with the ratio you calculated in Question 2?
 :::
 
-::: {.callout-tip icon=false title="Model answer 4"}
+::: {.callout-tip icon=false title="Model answer 3"}
 Exponentiating the match coefficient gives **2.90**. With only session type in the rate equation, the model estimates each session rate from its total injuries divided by its total player-sessions. The two ways of calculating the pooled match-to-training rate ratio therefore give the same result.
 :::
 
-# Start with a common ratio across divisions
+# Injury rates by division
 
-The pooled model uses one training rate and one match rate for the whole study. The plot suggests that the training rate varies by division. Adding a division main effect gives each division its own training rate. This model still uses a common match-to-training ratio. Within any division, moving from training to matches multiplies the rate by the same factor.
+So far, we have compared matches and training across all three divisions together. We now examine how this comparison varies by division.
+
+## Observed rates {#observed-injury-rates-by-division}
+
+We plot the observed injury rates on a natural log scale to see whether matches multiply the training rate by a similar amount in each division.
+
+```{r}
+#| fig-alt: "Observed training and match injury rates per 1,000 player-sessions by division on a natural log scale."
+football$rate_per_1000 <- 1000 * football$injuries / football$player_sessions
+ggplot(football, aes(division, rate_per_1000, color = session, shape = session)) +
+  geom_point(size = 3) +
+  scale_y_continuous(transform = "log", breaks = c(5, 10, 20)) +
+  labs(x = "Competition division",
+       y = "Injuries per 1,000 player-sessions (log scale)",
+       color = "Session", shape = "Session") +
+  theme_minimal(base_size = 13)
+```
+
+::: {.callout-note icon=false title="What the gaps on a log scale show"}
+On a linear scale, the gap between the match and training points gives the difference in injury rates. On this log scale, the gap gives the natural log of their rate ratio. If $r_{\mathrm{match}}$ and $r_{\mathrm{training}}$ are the two observed rates within a division, the gap is
+
+$$
+\ln(r_{\mathrm{match}}) - \ln(r_{\mathrm{training}})
+= \ln\!\left(\frac{r_{\mathrm{match}}}{r_{\mathrm{training}}}\right).
+$$
+
+The distance from 5 to 10 is the same as the distance from 10 to 20 because both changes double the rate. Equal vertical gaps across divisions therefore indicate equal match-to-training rate ratios.
+
+The log scale applies to the plot. The Poisson regression uses the original injury counts and player-sessions. The interaction test asks whether the match-to-training rate ratio varies by division, and its result is the same on either plot scale.
+:::
+
+::: {.callout-important icon=false title="Question 4"}
+Do the vertical gaps in the plot suggest that the match-to-training rate ratio varies by division, indicating a possible interaction between session type and division? Explain what you see.
+:::
+
+::: {.callout-tip icon=false title="Model answer 4"}
+The gap between the match and training points is widest in Division I. The gaps in Divisions II and III are similar. This suggests that the match-to-training rate ratio is higher in Division I, a possible interaction between session type and division.
+:::
+
+## Start with a common ratio across divisions
+
+The plot suggests that the training rate varies by division. Adding a division main effect gives each division its own training rate. This model still uses a common match-to-training ratio. Within any division, moving from training to matches multiplies the rate by the same factor.
 
 ```{r}
 model_common <- glm(injuries ~ session + division + offset(log(player_sessions)),
@@ -144,9 +163,9 @@ How would you interpret the common match-to-training rate ratio and its confiden
 The model estimates that within any given division, the match injury rate is **2.89 times** the training injury rate (95% CI **2.68 to 3.11**). The estimate is close to the pooled ratio of 2.90. Its interpretation depends on the assumption that the same multiplier applies in all three divisions.
 :::
 
-# Allow the ratio to vary by division
+## Allow the ratio to vary by division
 
-The observed ratios in Question 3 give us a reason to check the common-ratio assumption. The interaction `session:division` allows the match-to-training ratio in each division to differ from the ratio in Division I. With Division I as the reference, `sessionMatch` now describes the log rate ratio in Division I. The two interaction coefficients describe how the log rate ratios in Divisions II and III differ from that reference.
+We use the plot in Question 4 to get a first impression of whether the rate ratios vary by division. The interaction `session:division` allows the match-to-training ratio in each division to differ from the ratio in Division I. With Division I as the reference, `sessionMatch` now describes the log rate ratio in Division I. The two interaction coefficients describe how the log rate ratios in Divisions II and III differ from that reference.
 
 ```{r}
 model_interaction <- update(model_common, . ~ . + session:division)
@@ -169,7 +188,7 @@ What evidence does the likelihood-ratio test give that the match-to-training inj
 Adding the interaction reduces the residual deviance by **33.66** with **2 degrees of freedom** ($p < 0.001$). Under the Poisson model, this gives strong evidence that the match-to-training ratio differs across divisions, consistent with the pattern in the observed rates.
 :::
 
-# Estimate match-to-training rate ratios by division
+## Estimate match-to-training rate ratios by division
 
 As in Lab 9, we use estimated marginal means to compare groups under the same conditions. Here we compare training and matches within each division using a common exposure of **1,000 player-sessions**.
 
@@ -191,11 +210,11 @@ rate_ratios
 The `ratio` column gives the fitted match-to-training ratio for each division. The common exposure cancels in each ratio. The `p.value` column tests whether that division’s rate ratio equals 1, which corresponds to equal injury rates in matches and training.
 
 ::: {.callout-important icon=false title="Question 7"}
-What do the rate ratios and p-values tell you about how injury rates in matches compare with training across the three divisions?
+Within each division, how does the match injury rate compare with the training injury rate? Use the fitted rate ratio and its p-value for each comparison.
 :::
 
 ::: {.callout-tip icon=false title="Model answer 7"}
 The estimated injury rate in matches is **4.04 times** the training rate in Division I, **2.52 times** in Division II, and **2.49 times** in Division III. All three p-values are **below 0.0001**, giving strong evidence of a higher injury rate in matches within each division. The relative increase is largest in Division I.
 
-These p-values compare matches with training separately in each division. The likelihood-ratio test in Question 6 tests whether the size of that comparison varies across divisions.
+The interaction model fits a separate rate for every combination of division and session type, reproducing the observed rates shown in the plot. The likelihood-ratio test in Question 6 tests whether the rate ratios vary across divisions.
 :::

@@ -38,6 +38,12 @@
       "admissions": 3
     }
   ],
+  "admissions_summary": {
+    "mean": 1.351,
+    "variance": 1.619418418418,
+    "observed_zero": 0.293,
+    "fitted_zero": 0.2589811499622
+  },
   "fixed": [
     {
       "term": "(Intercept)",

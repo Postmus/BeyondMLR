@@ -15,6 +15,8 @@ trial$subject <- factor(trial$subject)
 model_independent <- glm(y ~ trt + lbase + period, data = trial, family = poisson())
 model_patient_intercept <- glmer(y ~ trt + lbase + period + (1 | subject),
                                  data = trial, family = poisson())
+model_treatment_period <- update(model_patient_intercept, . ~ . + trt:period)
+interaction_test <- anova(model_patient_intercept, model_treatment_period)
 
 treatment_result <- function(model) {
   term <- coef(summary(model))["trtprogabide", ]
@@ -30,7 +32,10 @@ fixed_effects <- data.frame(term = rownames(fixed), estimate = fixed[, "Estimate
 results <- list(patients = nlevels(trial$subject), periods = nlevels(trial$period),
                 observations = nrow(trial), sd_patient = sd_patient, fixed_effects = fixed_effects,
                 independent = treatment_result(model_independent),
-                patient_intercept = treatment_result(model_patient_intercept))
+                patient_intercept = treatment_result(model_patient_intercept),
+                treatment_period = list(statistic = interaction_test$Chisq[2],
+                                        df = interaction_test$Df[2],
+                                        p = interaction_test$`Pr(>Chisq)`[2]))
 jsonlite::write_json(results, file.path(assets, "epilepsy_results.json"),
                      auto_unbox = TRUE, digits = 8, pretty = TRUE)
 
@@ -80,6 +85,25 @@ trajectories <- ggplot(sampled_visits, aes(period, y, colour = treatment)) +
   theme(legend.position = "top", legend.key.width = grid::unit(1.6, "cm"))
 ggsave(file.path(assets, "patient_counts.png"), trajectories, width = 11.6, height = 4.65,
        dpi = 180, bg = "white", device = grDevices::png)
+
+# Compare treatment groups at the centered baseline count and a zero patient intercept.
+trajectory_grid <- expand.grid(period = levels(trial$period), trt = levels(trial$trt), lbase = 0)
+trajectory_grid$mean <- predict(model_treatment_period, newdata = trajectory_grid,
+                                type = "response", re.form = NA)
+trajectory_grid$treatment <- factor(trajectory_grid$trt, levels = levels(trial$trt),
+                                    labels = names(colours))
+fitted_trajectories <- ggplot(trajectory_grid, aes(period, mean, group = treatment,
+                                                  colour = treatment, linetype = treatment,
+                                                  shape = treatment)) +
+  geom_line(linewidth = 1.2) + geom_point(size = 3.2, stroke = .8) +
+  scale_colour_manual(values = colours, name = NULL) +
+  scale_linetype_manual(values = c(Placebo = "solid", Progabide = "22"), name = NULL) +
+  scale_shape_manual(values = c(Placebo = 1, Progabide = 16), name = NULL) +
+  scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, .06))) +
+  labs(x = "Two-week follow-up period", y = "Mean seizures per two weeks") + plot_theme +
+  theme(legend.position = "top", legend.key.width = grid::unit(1.2, "cm"))
+ggsave(file.path(assets, "fitted_seizure_trajectories.png"), fitted_trajectories,
+       width = 7.8, height = 4, dpi = 180, bg = "white", device = grDevices::png)
 
 # Tight transparent equations for the shared course model-slide layout.
 equation <- function(name, label) {

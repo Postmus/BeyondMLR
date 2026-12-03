@@ -1,8 +1,9 @@
 const path = require('node:path');
-const { addFigureSlide } = require('../../slides-common/js/pptx_layout_primitives');
+const { addAssetFrame, addBase, addFigureSlide, addFooter, addSlideTitle, getSlots } =
+  require('../../slides-common/js/pptx_layout_primitives');
 const { addConceptPanelsSlide } = require('../../slides-common/js/concept_panels');
 const { addStudyOverviewSlide } = require('../../slides-common/js/course_builders');
-const { addTeachingTableSlide } = require('../../slides-common/js/teaching_table');
+const { addTeachingTable, addTeachingTableSlide } = require('../../slides-common/js/teaching_table');
 const data = require('./assets/heart_failure_results.json');
 
 const format = (value, digits = 2) => value.toFixed(digits).replace('-', '−');
@@ -22,10 +23,10 @@ function addHeartFailureSlides(pptx) {
   }
   addStudyOverviewSlide(pptx, {
     title: 'Heart failure admissions during one year',
-    studyTitle: 'STUDY DESIGN AND DATA',
+    studyTitle: 'PATIENTS AND MEASUREMENTS',
     bullets: [
-      `In this simulated cohort, ${data.n.toLocaleString('en-GB')} patients were each followed for one year.`,
-      'The data record age, comorbidity status and the number of hospital admissions for heart failure during that year.',
+      `The dataset covers ${data.n.toLocaleString('en-GB')} patients, with one year of follow-up per patient.`,
+      'For each patient, the data include age, comorbidity status and the number of hospital admissions for heart failure.',
     ],
     question: [
       'At the same age, how does the expected number of admissions differ between patients with and without comorbidity?',
@@ -35,31 +36,58 @@ function addHeartFailureSlides(pptx) {
     assetPath: path.join(__dirname, 'assets', 'heart_failure_study.png'),
   });
 
-  figure('Exploratory data analysis of annual admissions', 'admission_counts',
-    'The dashed lines mark the observed group means. Each group includes patients of different ages. The regression model will compare patients at the same age.');
+  const distributionSlide = pptx.addSlide();
+  addBase(distributionSlide);
+  addSlideTitle(distributionSlide, 'Distribution of annual admissions');
+  const { visual, text: summarySlot } = getSlots({ reverse: true, textFraction: .32 });
+  addAssetFrame(distributionSlide, { box: visual, assetPath: path.join(__dirname, 'assets', 'admission_counts.png') });
+  const summaryHeight = 2.2;
+  addTeachingTable(distributionSlide, {
+    box: { ...summarySlot, y: summarySlot.y + (summarySlot.h - summaryHeight) / 2, h: summaryHeight },
+    columns: [{ label: 'Statistic', weight: 2.65 }, numeric('Value')],
+    cellPaddingX: .14,
+    rows: [
+      ['Mean', format(data.admissions_summary.mean)],
+      ['Sample variance', format(data.admissions_summary.variance)],
+    ],
+  });
+  addFooter(distributionSlide);
 
+  const lambda = format(data.admissions_summary.mean, 3);
+  const fittedZeroPercent = format(100 * data.admissions_summary.fitted_zero, 1);
+  const observedZeroPercent = format(100 * data.admissions_summary.observed_zero, 1);
   addConceptPanelsSlide(pptx, {
     title: 'The Poisson distribution and its rate parameter',
     panels: [
-      { title: 'A MODEL FOR EVENT COUNTS', blocks: [
-        text('Let Y count the number of heart failure admissions for one patient during one year.'),
+      { title: 'POISSON MODEL FOR EVENT COUNTS', blocks: [
+        text('The event rate λ is the average number of events per unit of time.'),
+        text('Let Y count a patient’s heart failure admissions over one year. The Poisson model uses the same annual rate for all patients.'),
         equation('Y ∼ Poisson(λ)'),
-        text('The probability of exactly k admissions, for k = 0, 1, 2, …, is'),
-        equation('P(Y = k) = exp(−λ) λᵏ / k!'),
-      ] },
-      { title: 'THE MEANING OF λ', blocks: [
-        text('λ is the expected count over the observation period. With one year per patient, λ = 3 corresponds to a rate of three admissions per patient-year.'),
         equation('E(Y) = Var(Y) = λ'),
-        text('Even with an expected count of three, a patient can have zero admissions. The model gives this a probability of exp(−3), about 5%.'),
+        equation('P(Y = k) = exp(−λ) λᵏ / k!'),
+        text('for k = 0, 1, 2, …'),
+      ] },
+      { title: 'FITTED MODEL FOR ALL PATIENTS', blocks: [
+        text(`We estimate λ by averaging the number of admissions in one year across all ${data.n.toLocaleString('en-GB')} patients.`),
+        table([{ label: 'Quantity', weight: 2.4 }, numeric('Value')], [
+          ['Estimate of λ', lambda],
+          ['Fitted variance', lambda],
+          ['Sample variance', format(data.admissions_summary.variance)],
+        ], 1.95),
+        text('Setting k = 0 gives the fitted probability of zero admissions in one year.'),
+        equation(`P(Y = 0) = exp(−${lambda}) ≈ ${fittedZeroPercent}%`),
       ] },
     ],
   });
 
-  figure('Poisson probabilities at two expected counts', 'poisson_means',
-    'As λ increases from 1 to 3, the probability of zero admissions falls from about 37% to 5%. The distribution shifts toward higher counts and its variance increases from 1 to 3.');
+  figure('Observed and fitted admission distributions', 'admissions_poisson_fit',
+    `Zero admissions occurred in ${observedZeroPercent}% of patients. The fitted Poisson model predicts ${fittedZeroPercent}%.`);
+
+  figure('Observed mean admissions by age and comorbidity', 'admissions_by_age',
+    'Mean admissions rise with age in both groups. Within each age band, patients with comorbidity have more admissions on average.');
 
   addConceptPanelsSlide(pptx, {
-    title: 'Poisson model for annual admissions',
+    title: 'Poisson regression for annual admissions',
     panels: [
       { title: 'THE COUNT FOR PATIENT i', blocks: [
         equation('Yᵢ | Aᵢ, Cᵢ ∼ Poisson(λᵢ)'),

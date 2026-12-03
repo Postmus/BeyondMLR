@@ -44,29 +44,15 @@ function addBritishDoctorsSlides(pptx) {
       groupHeaderHeight: .47,
       columnGroups: [{ count: 1 }, { label: 'Non-smokers', count: 2 }, { label: 'Smokers', count: 2 }],
     },
-    footnote: 'Follow-up differs across groups. We put the counts on a common scale by dividing deaths by person-years and multiplying by 1,000.',
+    footnote: 'Smokers contributed more person-years of follow-up than non-smokers in every age band.',
     footnoteHeight: .73, footnoteFontSize: 18,
   });
 
   addFigureSlide(pptx, {
     title: 'Observed coronary death rates by age and smoking',
     assetPath: asset('british_doctors_rates_by_age'),
-    caption: 'Each point gives the rate for one age band and smoking group. On this log scale, a constant rate ratio would give a constant vertical gap. Does the gap look similar across ages?',
+    caption: 'To obtain each plotted rate, divide deaths by person-years and multiply by 1,000. On this log scale, a constant rate ratio would give a constant vertical gap. Does the gap look similar across ages?',
     captionHeight: .95, captionFontSize: 17, captionMinFontSize: 17,
-  });
-
-  addTeachingTableSlide(pptx, {
-    title: 'Exposure time and expected counts',
-    intro: 'Expected deaths = person-years of follow-up × death rate per person-year',
-    columns: [numeric('Person-years of follow-up', 1.4),
-      numeric('Death rate per person-year', 1.5), numeric('Expected deaths', 1.6)],
-    rows: [
-      ['1,000', '0.005', '1,000 × 0.005 = 5'],
-      ['2,000', '0.005', '2,000 × 0.005 = 10'],
-    ],
-    tableOptions: { firstColumnBold: false, headerHeight: .65, headerFontSize: 17 },
-    footnote: 'In this example, both groups have a rate of 5 deaths per 1,000 person-years. Doubling follow-up doubles the expected count.',
-    footnoteHeight: .86, footnoteFontSize: 19,
   });
 
   addConceptPanelsSlide(pptx, {
@@ -75,14 +61,20 @@ function addBritishDoctorsSlides(pptx) {
       { title: 'THE DEATH COUNT IN GROUP i', blocks: [
         equation('Yᵢ ∼ Poisson(μᵢ)'),
         equation('μᵢ = Tᵢ × rᵢ'),
-        text('Tᵢ is the group’s person-years of follow-up and rᵢ is its death rate per person-year. Their product μᵢ is the expected death count.'),
+        text('Tᵢ is follow-up in person-years.'),
+        text('rᵢ is the death rate per person-year.'),
+        text('μᵢ is the expected death count.'),
       ] },
       { title: 'THE OFFSET ON THE LOG SCALE', blocks: [
         equation('log(μᵢ) = log(Tᵢ) + log(rᵢ)'),
-        text('The offset is log(Tᵢ). Its coefficient is fixed at 1, so at the same rate the expected count grows in proportion to follow-up.'),
+        text('The offset is log(Tᵢ).\nWe fix its coefficient at 1.'),
+        text('At the same death rate, the expected count grows in proportion to follow-up.'),
         text('Age band and smoking status describe log(rᵢ).'),
       ] },
     ],
+    takeawayTitle: 'EXAMPLE AT 5 DEATHS PER 1,000 PERSON-YEARS',
+    takeaway: 'We expect 5 deaths over 1,000 person-years and 10 over 2,000 person-years.',
+    takeawayHeight: 1.10,
   });
 
   const commonRatio = data.common.ratio.toFixed(2);

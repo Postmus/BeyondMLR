@@ -11,7 +11,6 @@ const { warnIfSlideHasOverlaps, warnIfSlideElementsOutOfBounds } = require('../w
 const results = require('./assets/epilepsy_results.json');
 const { addHeartFailureSlides } = require('./heart_failure_slides');
 const { addBritishDoctorsSlides } = require('./british_doctors_slides');
-const { addRecapQuizSlides } = require('./recap_quiz');
 
 const pptx = new pptxgen();
 pptx.layout = 'LAYOUT_WIDE';
@@ -56,10 +55,10 @@ addStudyOverviewSlide(pptx, {
     'Thall and Vail (1990), MASS::epil.',
   ],
   question: [
-    'How do seizure rates compare between progabide and placebo after adjustment for baseline seizure frequency?',
+    'How do seizure rates change over the four follow-up periods in the progabide and placebo groups, after accounting for baseline seizure frequency?',
     'How much do rates vary among patients on the same treatment with the same baseline frequency?',
   ],
-  questionHeight: 2.75,
+  questionHeight: 3.10,
   assetPath: asset('epilepsy_study'),
 });
 
@@ -72,7 +71,7 @@ addFigureSlide(pptx, {
 
 addConceptPanelsSlide(pptx, {
   title: 'Model specification for repeated seizure counts',
-  intro: 'Tᵢ = 1 for progabide and 0 for placebo. Bᵢ is the centered log baseline count. γⱼ is the period effect (γ₁ = 0).',
+  intro: 'Tᵢ = 1 for progabide (0 for placebo). Bᵢ is centered log baseline count. Period 1 has γ₁ = 0.',
   introHeight: .54,
   panels: [
     { title: 'ON THE LOG SCALE', blocks: [
@@ -83,55 +82,42 @@ addConceptPanelsSlide(pptx, {
     ] },
     { title: 'ON THE RATE SCALE', blocks: [
       { image: asset('rate_product'), h: .52 },
-      { text: 'The first factor gives the rate for bᵢ = 0. Patient i’s rate is exp(bᵢ) times as high in every period.', fontSize: 20 },
+      { text: 'The factor exp(bᵢ) multiplies the rate in each period.', fontSize: 20 },
       { image: asset('count_distribution'), h: .44 },
       { text: 'λᵢⱼ is the expected number of seizures for patient i in two-week period j.', fontSize: 19 },
     ] },
   ],
+  takeawayTitle: 'TIME AS A FACTOR',
+  takeaway: 'As in Week 4, we treat time as a factor so each follow-up period can have its own mean. Here, we use a Poisson mixed model because the outcome is the number of seizures in each period.',
+  takeawayHeight: 1.28,
 });
 
-const fixedLabels = {
-  '(Intercept)': 'Intercept',
-  trtprogabide: 'Progabide vs placebo',
-  lbase: 'Centered log baseline count',
-  period2: 'Period 2 vs 1',
-  period3: 'Period 3 vs 1',
-  period4: 'Period 4 vs 1',
-};
 const fitted = results.patient_intercept;
+const interaction = results.treatment_period;
 const number = value => value.toFixed(3).replace('-', '−');
-const numericColumn = (label, weight = 1) => ({ label, weight, align: 'center' });
-const tableStyle = { fontSize: 17, headerFontSize: 16, cellPaddingY: .02, cellPaddingX: .07,
-  headerHeight: .40, firstColumnBold: false };
 
 addConceptPanelsSlide(pptx, {
-  title: 'Results of the random-intercept Poisson model',
+  title: 'Fitted seizure trajectories by treatment',
   panels: [
-    { title: 'FIXED EFFECTS ON THE LOG SCALE', weight: 1.35, blocks: [
-      { h: 2.75, table: { ...tableStyle,
-        columns: [{ label: 'Term', weight: 3.2 }, numericColumn('Estimate', 1.18), numericColumn('SE', .82), numericColumn('p-value')],
-        rows: results.fixed_effects.map(row => [fixedLabels[row.term], number(row.estimate), number(row.se),
-          row.p < .001 ? '< .001' : number(row.p)]),
-      } },
-      { text: `The rate ratio is ${fitted.ratio.toFixed(2)} (95% CI ${fitted.lower.toFixed(2)} to ${fitted.upper.toFixed(2)}). The estimated rate is ${Math.round(100 * (1 - fitted.ratio))}% lower with progabide.`, fontSize: 18 },
+    { weight: 1.6, blocks: [
+      { image: asset('fitted_seizure_trajectories'), h: 3.33 },
+      { text: 'Fitted means from the interaction model at Bᵢ = 0 and bᵢ = 0.', fontSize: 17, muted: true },
     ] },
-    { title: 'BETWEEN-PATIENT VARIATION', blocks: [
-      { h: .95, table: { ...tableStyle,
-        columns: [{ label: 'Random effect', weight: 1.8 }, numericColumn('Variance'), numericColumn('SD')],
-        rows: [['Patient intercept', number(results.sd_patient ** 2), number(results.sd_patient)]],
-      } },
-      { text: `exp(${number(results.sd_patient)}) = ${Math.exp(results.sd_patient).toFixed(2)}`, fontSize: 23, bold: true },
-      { text: `One SD higher random intercept → ${Math.round(100 * Math.expm1(results.sd_patient))}% higher expected seizure rate.`, fontSize: 20 },
-      { text: 'Same treatment, baseline count and follow-up period.', fontSize: 17, muted: true },
+    { title: 'TREATMENT × PERIOD', blocks: [
+      { text: 'The interaction model estimates one rate ratio per period.', fontSize: 19 },
+      { text: `Likelihood-ratio test\nχ²(${interaction.df}) = ${interaction.statistic.toFixed(2)}, p = ${interaction.p.toFixed(2)}`, fontSize: 19, bold: true },
+      { text: 'The data give little evidence that the rate ratio changes over time.', fontSize: 19 },
+      { text: `Common rate ratio ${fitted.ratio.toFixed(2)}\n95% CI ${fitted.lower.toFixed(2)} to ${fitted.upper.toFixed(2)}`, fontSize: 19, bold: true },
     ] },
   ],
-  takeaway: `The SE of the treatment coefficient is ${number(fitted.se)}. Would it rise or fall if we treated each patient’s four counts as independent?`,
-  takeawayHeight: .96,
+  takeawayTitle: 'BETWEEN-PATIENT VARIATION IN THE COMMON-RATIO MODEL',
+  takeaway: `The patient-intercept SD is ${number(results.sd_patient)}. One SD higher corresponds to a ${Math.round(100 * Math.expm1(results.sd_patient))}% higher seizure rate at the same treatment, period and baseline seizure frequency.`,
+  takeawayHeight: 1.28,
 });
 
 addTeachingTableSlide(pptx, {
   title: 'Treatment estimates with and without a patient random intercept',
-  intro: `Both Poisson models use the same ${results.observations} counts and adjust for baseline seizure frequency and follow-up period.`,
+  intro: `Both models estimate a common treatment rate ratio from the same ${results.observations} counts, adjusting for baseline seizure frequency and follow-up period.`,
   introHeight: .70,
   columns: [
     { label: 'Model for the four counts per patient', weight: 2.75 },
@@ -150,9 +136,6 @@ addTeachingTableSlide(pptx, {
   takeaway: `In Week 3, treatment was assigned to centers. Here it was assigned to ${results.patients} patients. Repeated counts help estimate each patient’s rate, while the treatment comparison comes from differences between patients.`,
   takeawayHeight: 1.35,
 });
-
-addSectionSlide(pptx, { sectionLabel: 'WEEKS 1–4', sectionTitle: 'Course recap quiz' });
-addRecapQuizSlides(pptx);
 
 addSectionSlide(pptx, { sectionTitle: 'Final assignment' });
 addSectionSlide(pptx, { sectionLabel: 'The End', sectionTitle: 'Questions' });
