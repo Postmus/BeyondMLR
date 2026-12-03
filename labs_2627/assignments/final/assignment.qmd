@@ -14,34 +14,43 @@ Immediately after their final practice session, each student completed a standar
 
 Each student returned for three further assessments over the following eight weeks. Follow-up dates varied across students. The dataset records the actual number of days since each student finished training, with day 0 denoting the immediate post-training assessment.
 
-# Part 1. Analyse the suturing study
+# Dataset
+
+The dataset contains four assessments for each of 100 students, with 50 students in each practice group. Each row represents one assessment.
+
+| Variable | Description |
+|---|---|
+| `student_id` | Identifies the student. Assessments with the same identifier belong to the same student. |
+| `practice_schedule` | Assigned practice schedule, recorded as `Intensive` or `Spaced`. |
+| `days_since_training` | Days from the final practice session to the assessment. |
+| `completion_time_seconds` | Time in seconds to complete the suturing task to the required standard. |
+
+[Download the suturing dataset (CSV)](downloads/suturing.csv){download="suturing.csv"}
+
+# Analyse the suturing study
 
 Fit a mixed-effects model to examine how task-completion time changes after training. Use the recorded days since training and account for repeated assessments within students. Let the observed trajectories and your model checks guide your choice of fixed and random effects. Use your fitted model to answer two research questions.
 
 1. Immediately after training, how much faster or slower, on average, do students complete the suturing task after spaced practice compared with a single intensive session?
 2. How does the practice schedule affect retention of suturing performance over the following eight weeks?
 
-Show the estimated mean trajectory for each practice schedule. Report the **difference in mean completion time at day 0** and the **difference between schedules in the change in mean completion time from day 0 to week 8**. Give both estimates in seconds with 95% confidence intervals. Interpret what they mean for immediate performance and retention.
+Write a concise research report in the style of an extended abstract. Aim for 600–800 words of prose, excluding code, tables, and figure captions. References are optional.
 
 Organise your report into four sections.
 
 - **Introduction.** Briefly introduce the study and the research questions.
-- **Exploratory data analysis.** Explore the data and summarise the findings most relevant to your research questions.
-- **Model fitting and results.** Present your model, justify your main modelling choices, and comment on model fit. Report and interpret the results for both research questions.
+- **Methods.** Describe how you explored the data, justify your main modelling choices, and explain how you assessed model fit.
+- **Results.** Present the exploratory findings that informed your analysis. Report the model results that answer each research question and interpret the estimates and their uncertainty in context.
 - **Conclusion.** Summarise what the educators can learn about the two practice schedules.
 
-# Part 2. Extending the study to several medical schools
+# Use of generative AI
 
-The educators plan to repeat the study at several medical schools. Within each school, students will be randomly assigned to spaced practice or a single intensive session. The total practice time, suturing task and assessment procedure will be the same at every school. As in Part 1, each student will be assessed immediately after training and on three further occasions over the following eight weeks.
+You may use generative AI for this assignment. If you do, include a brief statement at the end of your report naming the tools you used and explaining where and how they helped. For example, you might describe using AI to debug R code, explore model choices, or improve the wording of your report.
 
-A researcher proposes using the same model as in Part 1, this time with data from all students at all schools, to assess whether spaced practice improves retention over eight weeks.
-
-**Would you recommend using the Part 1 model as it stands?** Justify your recommendation with reference to the study design and the grouping structure of the data. If you would change the model, describe the change in words and explain what it would account for.
-
-Explain your recommendation in one or two short paragraphs. You are welcome to include a model equation, but it is not required. No R code is required for Part 2.
+You are responsible for checking any AI-generated material you use and for explaining the analysis choices, results, and conclusions you submit.
 
 # Submission
 
-Submit both parts in a single **Quarto source file (`.qmd`)** and its **rendered HTML report**. Keep the analysis code, results and figures for Part 1 visible.
+Submit your **Quarto source file (`.qmd`)** and its **rendered HTML report**. Keep the analysis code, results and figures visible.
 
 [Final assignment rubric](rubric.qmd)
