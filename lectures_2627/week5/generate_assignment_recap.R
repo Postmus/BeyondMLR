@@ -38,6 +38,18 @@ observed <- ggplot(children, aes(Age, Weight / 1000)) +
   age_axis + labs(x = "Age (months)", y = "Weight (kg)") + plot_theme
 save_plot(observed, "observed", 7.3, 3.65)
 
+# Use all visits and identical axes for the two exploratory summaries.
+weights <- ggplot(children, aes(Age, Weight / 1000)) +
+  geom_point(colour = "grey45", alpha = .24, size = 1.15) +
+  age_axis + labs(x = "Age (months)", y = "Weight (kg)") + plot_theme
+exact_means <- weights +
+  stat_summary(fun = mean, geom = "line", colour = color_primary, linewidth = .85)
+smoothed_mean <- weights +
+  geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
+              colour = color_primary, linewidth = .85)
+save_plot(exact_means, "exact_age_means", 5.45, 2.55)
+save_plot(smoothed_mean, "smoothed_mean", 5.45, 2.55)
+
 model_linear <- lmer(Weight ~ age_6m + (1 | ChildID), data = children)
 model_quadratic <- update(model_linear, . ~ . + I(age_6m^2))
 model_cubic <- update(model_quadratic, . ~ . + I(age_6m^3))

@@ -27,6 +27,31 @@ function addAssignmentRecap(pptx) {
     takeawayHeight: 1.05,
   });
 
+  const summaries = [
+    { title: 'MEAN WEIGHT AT EACH EXACT AGE', image: 'exact_age_means',
+      code: 'stat_summary(fun = mean, geom = "line")',
+      caption: 'Joins the mean weights of children measured at each exact age.' },
+    { title: 'SMOOTHED MEAN WEIGHT', image: 'smoothed_mean',
+      code: 'geom_smooth(method = "loess", se = FALSE)',
+      caption: 'Uses weights at nearby ages to estimate the local mean.' },
+  ];
+  addConceptPanelsSlide(pptx, {
+    title: 'Exact-age means and the smoothed growth curve',
+    panels: summaries.map(summary => ({
+      title: summary.title,
+      blocks: [
+        { image: asset(summary.image), h: 2.43 },
+        { text: [{ text: summary.code, options: {
+          fontFace: 'Consolas', fontSize: 17, color: COLORS.primary,
+        } }], h: .38 },
+        { text: summary.caption, fontSize: 17, h: .60 },
+      ],
+    })),
+    takeawayTitle: 'FROM THE SUBMISSIONS',
+    takeaway: 'The median was three children per recorded age. The line can jump sharply because different children attended at neighbouring ages.',
+    takeawayHeight: 1.17,
+  });
+
   addFigureSlide(pptx, {
     title: 'Choosing the shape of the mean growth curve',
     assetPath: asset('residuals'),
@@ -40,18 +65,28 @@ function addAssignmentRecap(pptx) {
   addConceptPanelsSlide(pptx, {
     title: 'Model-fitting messages in the growth analysis',
     panels: [
-      { title: 'GRADIENT WARNING AFTER FITTING', blocks: [
-        { text: 'Several reports showed a gradient warning when age was measured in months.', fontSize: 21, h: 1.12 },
-        { text: 'Keep age centred at 12 months.\nRefit the same model using years\nor six-month units.', fontSize: 20, h: 1.25 },
-        { text: 'Inspect summary(model) to see whether the warning clears.', fontSize: 20 },
+      { title: 'SCALING WARNING IN SEVERAL REPORTS', blocks: [
+        { text: [{ text: 'Warning: Some predictor variables\nare on very different scales:\nconsider rescaling.', options: {
+          fontFace: 'Consolas', fontSize: 19, color: COLORS.primary,
+        } }], h: 1.06 },
+        { text: 'At 24 months, age centred at 12 months equals 12. Its square is 144 and its cube is 1,728.', fontSize: 19, h: 1.08 },
+        { text: 'Use (Age − 12) / 12 for age in years. Refit using this age and its powers, then check summary(model).', fontSize: 19, h: 1.15 },
       ] },
       { title: 'TOO MANY RANDOM EFFECTS', blocks: [
-        { text: 'The model gave each of the 568 children a random intercept, slope and curvature.', fontSize: 20, h: 1.01 },
-        { text: 'lmer() stopped at its initial check because the model specified 1,704 random effects for 1,572 observations.', fontSize: 20, h: 1.35 },
-        { text: 'We can keep a cubic mean curve and let just the intercept and linear slope vary across children.', fontSize: 20 },
+        { text: [{ text: [
+          'Error:',
+          '! number of observations (=1572) <=',
+          'number of random effects (=1704) for term',
+          '(1 + Age_centr + I(Age_centr^2) |',
+          'ChildID_factor); the random-effects',
+          'parameters and the residual variance',
+          '(or scale parameter) are probably',
+          'unidentifiable',
+        ].join('\n'), options: { fontFace: 'Consolas', fontSize: 17, color: COLORS.primary } }], h: 2.45 },
+        { text: 'Three effects for each of 568 children gave 1,704, so lmer() stopped at its initial check. Keep the cubic mean curve and let the intercept and linear slope vary by child.', fontSize: 17, h: 1.10 },
       ] },
     ],
-    takeaway: 'For a gradient warning, try a different age unit and check the refit. When R stops because there are too many random effects, reconsider which features of the curve can vary between children.',
+    takeaway: 'Large differences in predictor scales can affect numerical stability. This model converged with age in months. Refitting in years cleared the warning and gave the same fitted growth curve.',
     takeawayHeight: 1.13,
   });
 
