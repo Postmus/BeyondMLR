@@ -9,6 +9,7 @@ const { addTeachingTableSlide } = require('../../slides-common/js/teaching_table
 const { writePresentation } = require('../../slides-common/js/write_presentation');
 const { warnIfSlideHasOverlaps, warnIfSlideElementsOutOfBounds } = require('../week1/pptxgenjs_helpers/layout');
 const results = require('./assets/epilepsy_results.json');
+const { addAssignmentRecap } = require('./assignment_recap');
 const { addHeartFailureSlides } = require('./heart_failure_slides');
 const { addBritishDoctorsSlides } = require('./british_doctors_slides');
 
@@ -30,10 +31,7 @@ addBrandedTitleSlide(pptx, {
   figureCaption: 'POISSON DISTRIBUTION WITH MEAN 3',
 });
 
-addSectionSlide(pptx, {
-  sectionLabel: 'Week 4 assignment recap and feedback',
-  sectionTitle: 'Weight gain in early childhood',
-});
+addAssignmentRecap(pptx);
 
 addSectionSlide(pptx, { sectionLabel: 'PART 1', sectionTitle: 'Poisson regression for event counts' });
 addHeartFailureSlides(pptx);
@@ -138,6 +136,24 @@ addTeachingTableSlide(pptx, {
 });
 
 addSectionSlide(pptx, { sectionTitle: 'Final assignment' });
+
+addConceptPanelsSlide(pptx, {
+  title: 'Final assignment · Suturing practice and skill retention',
+  intro: 'Everyone submits the final assignment. It is the only assignment for Week 5.',
+  panels: [
+    { title: 'THE SUTURING STUDY', blocks: [
+      { text: 'Students practised suturing in a single\nintensive session or in shorter sessions\nspread over time.', fontSize: 20 },
+      { text: 'How did mean completion time differ immediately after training? How did the difference change over the next eight weeks?', fontSize: 20 },
+    ] },
+    { title: 'YOUR REPORT', blocks: [
+      { text: 'At the top of your report, write\n“I require a grade: yes” or\n“I require a grade: no”.', fontSize: 20 },
+      { text: 'Use a mixed-effects model. Write a\n600–800-word extended abstract.\nSubmit your Quarto source file (.qmd)\nand your rendered HTML report.', fontSize: 20 },
+    ] },
+  ],
+  takeawayTitle: 'SUBMISSION DEADLINE',
+  takeaway: 'Sunday 3 January 2027 at 23:59 CET. You are welcome to submit before the Christmas break.',
+  takeawayHeight: 1.10,
+});
 addSectionSlide(pptx, { sectionLabel: 'The End', sectionTitle: 'Questions' });
 
 pptx._slides.forEach((slide, index) => {

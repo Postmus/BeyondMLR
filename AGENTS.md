@@ -9,6 +9,8 @@ Apply these preferences throughout the repository, including lectures, labs, ass
 
 - Write contractions in full throughout course prose, using forms such as “you are”, “we will”, and “does not”.
 - Explain concepts directly by stating what they mean, what they describe, or what a method does.
+- In feedback to students, describe patterns across submissions qualitatively, using wording such as “most reports”, “several reports” or “some reports”. Keep sample sizes and statistical results precise.
+- Keep assignment model answers and instructor solutions internal. On student-facing slides, describe the analysis and its rationale directly, without referring to those documents.
 - Avoid sentences that define something by stating what it is not. Avoid contrastive wording such as "X, not Y" and "rather than Y" when a direct explanation conveys the point.
 - Keep explanations focused on the question being taught. Omit unsolicited caveats and unrelated conceptual detours, such as causal disclaimers when causality is outside the question at hand.
 - In lab prose, explain what we examine and why. Introduce each plot or analysis by describing what it shows or helps us compare. Use direct instructions for setup and exercise prompts.

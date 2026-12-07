@@ -33,7 +33,7 @@
     "slides:week5:quiz": "node lectures_2627/week5/build_week5_quiz.js",
     "render:week5": "node scripts/render_lecture.js lectures_2627/week5/Beyond_MLR_Week_5.pptx",
     "build:week5": "npm run slides:week5 && npm run render:week5",
-    "figures:week5": "Rscript lectures_2627/week5/generate_heart_failure.R && Rscript lectures_2627/week5/generate_british_doctors.R && Rscript lectures_2627/week5/generate_epilepsy.R",
+    "figures:week5": "Rscript lectures_2627/week5/generate_assignment_recap.R && Rscript lectures_2627/week5/generate_heart_failure.R && Rscript lectures_2627/week5/generate_british_doctors.R && Rscript lectures_2627/week5/generate_epilepsy.R",
     "rebuild:week5": "npm run figures:week5 && npm run build:week5"
   },
   "dependencies": {
