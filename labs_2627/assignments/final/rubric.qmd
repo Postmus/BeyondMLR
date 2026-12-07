@@ -1,5 +1,20 @@
 ---
 title: "Final assignment rubric"
+format:
+  html: default
+  pdf:
+    pdf-engine: xelatex
+    papersize: a4
+    geometry: [landscape, margin=12mm]
+    fontsize: 10pt
+    documentclass: scrartcl
+    classoption: titlepage=false
+    pagestyle: empty
+    tbl-colwidths: [16, 19, 21, 20, 24]
+    include-in-header:
+      text: |
+        \usepackage{array}
+        \setlength{\extrarowheight}{10pt}
 page-layout: full
 toc: false
 ---
@@ -13,6 +28,6 @@ toc: false
 | **Statistical analysis and modelling choices (40%)** | Central modelling choices are inconsistent with the study design or research questions, or lack justification. | Chooses a broadly appropriate model and gives a basic justification. Uses some evidence from the study design, exploratory analysis or model diagnostics. | Uses the study design, research questions, exploratory findings and model diagnostics to justify the main modelling choices. | Identifies which features of the design and data matter most for the analysis. Explains how the exploratory findings and diagnostics inform the final model and why it is suitable for answering both research questions. |
 | **Interpretation of results (20%)** | A research question remains unanswered, a central result is misinterpreted, or a conclusion is inconsistent with the analysis. | Answers both research questions in meaningful units. Gives a limited explanation of the magnitude or uncertainty of the findings. | Correctly interprets the direction, magnitude and uncertainty of the relevant estimates in the context of suturing performance. | Explains what the findings mean for immediate performance and retention. Uses appropriate measures of uncertainty to explain which conclusions the evidence supports. |
 | **Implementation in R and Quarto (30%)** | Errors or omissions in the code undermine a central result, or the submitted materials provide too little information to verify the analysis. | Implements the main analysis and produces the principal results. The source and report allow the reader to follow the analysis, although some calculations, checks or outputs are incomplete. | Correctly implements the stated analysis and model checks. The Quarto source reproduces the reported figures, estimates and measures of uncertainty. | Provides a reproducible analysis in which the reader can readily trace each reported result to the fitted model and verify how it was obtained. The code makes consequential implementation choices clear. |
-| **Written communication (10%)** | The organisation or wording makes the analysis and its conclusions difficult to follow. | Uses a recognisable report structure and communicates the main points. Some passages or displays are difficult to follow. | Writes clearly and concisely in the four requested sections. Any figures and tables are clearly labelled and support the text. | Builds a coherent account from the research questions through to the conclusion. Uses prose and any figures or tables selectively so the reader can follow the analysis within the extended-abstract format. |
+| **Written communication (10%)** | The organisation or wording makes the analysis and its conclusions difficult to follow. | Uses a recognisable report structure and communicates the main points. Some passages or displays are difficult to follow. | Writes clearly and concisely in the four requested sections. Any figures and tables are clearly labelled and support the text. | Builds a coherent account from the research questions through to the conclusion. Focuses the text on the main findings. Any figures or tables help the reader understand those findings. |
 
 :::

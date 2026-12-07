@@ -8,7 +8,7 @@ format:
 
 # Study description
 
-A medical school is deciding how to schedule suturing practice. Medical students were randomly assigned to complete the same amount of practice in one intensive session or across several shorter sessions. The educators wanted to know how well students performed immediately after training and how well they retained that performance over the following eight weeks.
+A medical school is deciding how to schedule suturing practice. Medical students were randomly assigned to complete the same amount of practice in one intensive session or across several shorter sessions. The educators wanted to know how the two practice schedules compared both immediately after training and eight weeks later.
 
 Immediately after their final practice session, each student completed a standardised suturing task. The assessor recorded the time in seconds needed to complete the task to the required standard. A shorter completion time indicates better performance.
 
@@ -25,16 +25,14 @@ The dataset contains four assessments for each of 100 students, with 50 students
 | `days_since_training` | Days from the final practice session to the assessment. |
 | `completion_time_seconds` | Time in seconds to complete the suturing task to the required standard. |
 
-[Download the suturing dataset (CSV)](downloads/suturing.csv){download="suturing.csv"}
-
 # Analyse the suturing study
 
-Fit a mixed-effects model to examine how task-completion time changes after training. Use the recorded days since training and account for repeated assessments within students. Let the observed trajectories and your model checks guide your choice of fixed and random effects. Use your fitted model to answer two research questions.
+Use the [suturing dataset](downloads/suturing.csv){download="suturing.csv"} to fit a mixed-effects model of task-completion time. Use the actual number of days since training and account for repeated assessments within students. Let the observed trajectories and your model checks guide your choice of fixed and random effects. Use your fitted model to answer both research questions, and report each estimated difference in seconds with a 95% confidence interval.
 
 1. Immediately after training, how much faster or slower, on average, do students complete the suturing task after spaced practice compared with a single intensive session?
-2. How does the practice schedule affect retention of suturing performance over the following eight weeks?
+2. Eight weeks after training, how much faster or slower, on average, do students complete the suturing task after spaced practice compared with a single intensive session?
 
-Write a concise research report in the style of an extended abstract. Aim for 600–800 words of prose, excluding code, tables, and figure captions. References are optional.
+Write a concise research report in the style of an extended abstract. The recommended length is 600–800 words, excluding code, tables, and figure captions. References are optional.
 
 Organise your report into four sections.
 
@@ -51,6 +49,25 @@ You are responsible for checking any AI-generated material you use and for expla
 
 # Submission
 
-Submit your **Quarto source file (`.qmd`)** and its **rendered HTML report**. Keep the analysis code, results and figures visible.
+Everyone submits the final assignment. At the top of your report, write **“I require a grade: yes”** or **“I require a grade: no”**.
 
-[Final assignment rubric](rubric.qmd)
+Submit your **Quarto source file (`.qmd`)** and its **rendered HTML report** by **Sunday 3 January 2027 at 23:59 CET**. You are welcome to submit before the Christmas break. Keep the analysis code, results and figures visible.
+
+# Downloads
+
+- [Download the suturing dataset (CSV)](downloads/suturing.csv){download="suturing.csv"}
+- [Download the final assignment rubric (PDF)](rubric.pdf){download="final-assignment-rubric.pdf"}
+
+# Tips for your Quarto document
+
+To keep your figures with your report, include this setting in the YAML header at the top of your `.qmd` file:
+
+```yaml
+format:
+  html:
+    embed-resources: true
+```
+
+Render the report, copy just the HTML file to an empty folder, and open the copy to check that your figures appear.
+
+[Quarto guide to self-contained HTML reports](https://quarto.org/docs/output-formats/html-basics.html#self-contained)

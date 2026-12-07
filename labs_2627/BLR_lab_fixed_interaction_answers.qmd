@@ -23,8 +23,6 @@ library(ggplot2)
 library(dplyr)
 library(emmeans)
 
-setwd("/home/simalgo/Projects/BeyondMLR/labs_2627")
-
 wound <- read.csv("data/wound_healing_week2.csv")
 wound$treatment <- factor(wound$treatment,
                            levels = c("Standard", "Experimental"))
