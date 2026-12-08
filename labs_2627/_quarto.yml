@@ -4,8 +4,6 @@ project:
   render:
     - index.qmd
     - BLR_lab_*.qmd
-    - "!BLR_lab_asthma_answers.qmd"
-    - "!BLR_lab_football_answers.qmd"
     - assignments/**/assignment.qmd
     - assignments/final/rubric.qmd
     - "!assignments/**/downloads/**"
@@ -78,6 +76,10 @@ website:
             href: BLR_lab_chick_growth_answers.qmd
           - text: "Week 4 · Lab 8: Diet and chick growth"
             href: BLR_lab_chick_diet_answers.qmd
+          - text: "Week 5 · Lab 9: Asthma exacerbations during one year"
+            href: BLR_lab_asthma_answers.qmd
+          - text: "Week 5 · Lab 10: Injury rates in football"
+            href: BLR_lab_football_answers.qmd
   search: true
 
 format:
